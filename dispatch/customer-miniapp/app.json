@@ -1,0 +1,7 @@
+{
+  "pages":["pages/home/home","pages/orders/orders","pages/profile/profile","pages/detail/detail","pages/address/address","pages/login/login"],
+  "window":{"navigationBarTitleText":"校印到家","navigationBarBackgroundColor":"#ffffff","navigationBarTextStyle":"black","backgroundColor":"#f4f7f5","backgroundTextStyle":"dark"},
+  "tabBar":{"color":"#6c7d74","selectedColor":"#18705e","backgroundColor":"#ffffff","borderStyle":"white","list":[{"pagePath":"pages/home/home","text":"首页","iconPath":"assets/tab-home.png","selectedIconPath":"assets/tab-home-active.png"},{"pagePath":"pages/orders/orders","text":"订单","iconPath":"assets/tab-orders.png","selectedIconPath":"assets/tab-orders-active.png"},{"pagePath":"pages/profile/profile","text":"我的","iconPath":"assets/tab-profile.png","selectedIconPath":"assets/tab-profile-active.png"}]},
+  "style":"v2",
+  "sitemapLocation":"sitemap.json"
+}

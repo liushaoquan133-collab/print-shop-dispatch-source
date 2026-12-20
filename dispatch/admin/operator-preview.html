@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>校印到家 · 本地操作演示</title><link rel="stylesheet" href="customer/operator.css"><script src="customer/pricing.js" defer></script><script src="customer/workflow.js" defer></script><script src="customer/operator.js" defer></script></head>
+<body>
+  <div class="demo-banner">本地同步演示 · 非生产后台</div>
+  <main class="operator-shell">
+    <header class="page-heading"><div><p class="eyebrow">校印到家 / 协同工作台</p><h1 id="role-title">订单工作台</h1></div><span id="connection" class="connection" role="status">正在连接</span></header>
+    <nav class="role-tabs" aria-label="演示角色"><a href="operator-preview.html?role=merchant" id="merchant-tab">老板端</a><a href="operator-preview.html?role=rider" id="rider-tab">骑手端</a></nav>
+    <p class="sandbox-note">可查看本机演示沙箱的全部订单。切换角色用于演示流程，不代表真实登录或权限认证。客户付款均为模拟。</p>
+    <p id="message" class="message" role="status" hidden></p>
+    <section class="orders-section"><div class="section-heading"><h2>订单队列 <span id="order-count">0</span></h2><button id="refresh" class="quiet-button" type="button">刷新订单</button></div><div id="order-list" class="order-list"><p class="empty">正在读取本机订单…</p></div></section>
+    <section id="order-detail" aria-label="订单详情"><div class="empty detail-empty"><h2>等待第一份订单</h2><p>在客户页面提交订单后，这里会自动同步。</p><a href="customer.html?miniapp=1" target="_blank" rel="noopener">打开客户页面</a></div></section>
+    <footer><a href="sync-preview.html" target="_blank" rel="noopener">打开三端同屏演示</a><span>仅供本机流程验证</span></footer>
+  </main>
+</body></html>

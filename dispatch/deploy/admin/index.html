@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>派单管理后台 · 老板端</title>
+<style>
+  :root { --primary:#1677ff; --ok:#52c41a; --warn:#faad14; --danger:#ff4d4f; --bg:#f0f2f5; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:"Microsoft YaHei",system-ui,sans-serif; background:var(--bg); color:#333; }
+  .hidden { display:none !important; }
+  /* 登录 */
+  #loginPage { min-height:100vh; display:flex; align-items:center; justify-content:center;
+    background:linear-gradient(135deg,#1677ff 0%,#0e4bb8 100%); }
+  .login-card { background:#fff; border-radius:12px; padding:36px 32px; width:340px; box-shadow:0 8px 30px rgba(0,0,0,.2); }
+  .login-card h1 { font-size:22px; text-align:center; margin-bottom:6px; color:#1677ff; }
+  .login-card p { text-align:center; color:#888; font-size:13px; margin-bottom:22px; }
+  .login-card input { width:100%; padding:10px 12px; border:1px solid #d9d9d9; border-radius:6px; font-size:14px; margin-bottom:12px; }
+  .login-card input:focus { outline:none; border-color:var(--primary); }
+  .login-card button { width:100%; padding:11px; background:var(--primary); color:#fff; border:none; border-radius:6px; font-size:15px; cursor:pointer; }
+  .login-card button:hover { opacity:.9; }
+  .login-error { color:var(--danger); font-size:13px; text-align:center; margin-bottom:8px; min-height:18px; }
+  /* 主布局 */
+  header { background:#fff; padding:0 24px; height:56px; display:flex; align-items:center; justify-content:space-between;
+    box-shadow:0 1px 4px rgba(0,0,0,.08); position:sticky; top:0; z-index:10; }
+  header .logo { font-size:18px; font-weight:bold; color:var(--primary); }
+  header .user { font-size:14px; color:#666; display:flex; align-items:center; gap:12px; }
+  header .user button { padding:6px 14px; border:1px solid #d9d9d9; background:#fff; border-radius:6px; cursor:pointer; font-size:13px; }
+  .container { max-width:1100px; margin:20px auto; padding:0 16px; }
+  /* 统计卡片 */
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:14px; margin-bottom:20px; }
+  .stat-card { background:#fff; border-radius:10px; padding:16px; box-shadow:0 1px 3px rgba(0,0,0,.06); }
+  .stat-card .num { font-size:26px; font-weight:bold; color:var(--primary); }
+  .stat-card .label { font-size:13px; color:#888; margin-top:4px; }
+  /* 发单 */
+  .card { background:#fff; border-radius:10px; padding:20px; box-shadow:0 1px 3px rgba(0,0,0,.06); margin-bottom:20px; }
+  .card h2 { font-size:16px; margin-bottom:14px; padding-left:10px; border-left:3px solid var(--primary); }
+  .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .form-grid input, .form-grid textarea { width:100%; padding:9px 11px; border:1px solid #d9d9d9; border-radius:6px; font-size:14px; }
+  .field label { display:block; color:#666; font-size:12px; margin-bottom:5px; }
+  .form-grid textarea { resize:vertical; min-height:60px; }
+  .form-full { grid-column:1 / -1; }
+  .form-grid input:focus, .form-grid textarea:focus { outline:none; border-color:var(--primary); }
+  .checkbox-row { display:flex; align-items:center; gap:8px; font-size:14px; }
+  .btn { padding:10px 22px; border:none; border-radius:6px; font-size:15px; cursor:pointer; }
+  .btn-primary { background:var(--primary); color:#fff; }
+  .btn-primary:hover { opacity:.9; }
+  .btn-sm { padding:4px 12px; font-size:12px; border-radius:4px; }
+  .btn-danger { background:#fff; color:var(--danger); border:1px solid var(--danger); }
+  .btn-warn { background:#fff; color:var(--warn); border:1px solid var(--warn); }
+  /* 筛选 */
+  .filters { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
+  .filter-btn { padding:6px 14px; border:1px solid #d9d9d9; background:#fff; border-radius:16px; cursor:pointer; font-size:13px; color:#555; }
+  .filter-btn.active { background:var(--primary); color:#fff; border-color:var(--primary); }
+  /* 表格 */
+  table { width:100%; border-collapse:collapse; background:#fff; font-size:13px; }
+  th { background:#fafafa; padding:10px 8px; text-align:left; border-bottom:1px solid #eee; white-space:nowrap; }
+  td { padding:10px 8px; border-bottom:1px solid #f5f5f5; vertical-align:top; }
+  tr:hover td { background:#fafcff; }
+  .tag { display:inline-block; padding:2px 10px; border-radius:10px; font-size:12px; white-space:nowrap; }
+  .tag-PENDING { background:#fff7e6; color:#d48806; }
+  .tag-ACCEPTED { background:#e6f4ff; color:#1677ff; }
+  .tag-DELIVERING { background:#f6ffed; color:#389e0d; }
+  .tag-DELIVERED { background:#f5f5f5; color:#8c8c8c; }
+  .tag-CANCELLED { background:#fff1f0; color:#cf1322; }
+  .tag-urgent { background:#ff4d4f; color:#fff; border-radius:4px; padding:1px 6px; font-size:11px; margin-left:4px; }
+  .tag-overdue { background:#ff4d4f; color:#fff; border-radius:4px; padding:2px 6px; font-size:11px; margin-left:4px; }
+  .deadline { font-weight:bold; color:#1677ff; white-space:nowrap; }
+  .deadline.overdue { color:#ff4d4f; }
+  .penalty-active { color:#ff4d4f; font-weight:bold; }
+  .penalty-waived { color:#999; text-decoration:line-through; }
+  .money-positive { color:#389e0d; font-weight:bold; }
+  .money-negative { color:#cf1322; font-weight:bold; }
+  .balance { color:#1677ff; font-weight:bold; font-size:16px; }
+  .withdrawal-alert { background:#fff7e6; border:1px solid #ffd591; color:#ad6800; border-radius:8px; padding:10px 12px; margin-bottom:12px; font-size:13px; }
+  .withdrawal-pending { color:#d48806; font-weight:bold; }
+  .withdrawal-approved { color:#389e0d; font-weight:bold; }
+  .withdrawal-rejected { color:#cf1322; font-weight:bold; }
+  .empty { text-align:center; color:#999; padding:30px 0; }
+  .riders-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:12px; }
+  .rider-card { border:1px solid #eee; border-radius:8px; padding:12px; }
+  .rider-card .name { font-weight:bold; font-size:14px; }
+  .rider-card .meta { font-size:12px; color:#888; margin-top:6px; line-height:1.7; }
+  .dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:5px; }
+  .dot.on { background:var(--ok); } .dot.off { background:#bbb; }
+  .toast { position:fixed; top:70px; left:50%; transform:translateX(-50%); background:#333; color:#fff;
+    padding:10px 20px; border-radius:6px; font-size:14px; opacity:0; transition:opacity .3s; z-index:99; }
+  .toast.show { opacity:1; }
+  /* 弹窗 */
+  .modal { position:fixed; inset:0; background:rgba(0,0,0,.45); display:flex; align-items:center; justify-content:center; z-index:100; }
+  .modal-box { background:#fff; border-radius:10px; padding:22px; width:340px; max-width:90vw; }
+  .modal-box h3 { font-size:16px; margin-bottom:16px; }
+  .modal-box input { width:100%; padding:9px 11px; border:1px solid #d9d9d9; border-radius:6px; font-size:14px; margin-bottom:10px; box-sizing:border-box; }
+  .modal-box input:focus { outline:none; border-color:var(--primary); }
+  .modal-err { color:var(--danger); font-size:12px; min-height:16px; margin-bottom:6px; }
+  .modal-btns { display:flex; gap:10px; justify-content:flex-end; margin-top:8px; }
+  .modal-btns .btn { padding:7px 18px; font-size:14px; }
+  .section-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
+  .section-head h2 { margin-bottom:0; }
+  .batch-toolbar { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
+  .batch-help { color:#888; font-size:13px; line-height:1.6; }
+  .batch-table-wrap { overflow-x:auto; border:1px solid #eee; border-radius:8px; }
+  .batch-table { min-width:650px; }
+  .batch-table th, .batch-table td { padding:8px; }
+  .batch-table input { width:100%; min-width:120px; padding:8px 9px; border:1px solid #d9d9d9; border-radius:6px; font-size:13px; }
+  .batch-table input:focus { outline:none; border-color:var(--primary); }
+  .batch-index { width:38px; text-align:center; color:#999; }
+  .batch-summary { color:#666; font-size:13px; margin:12px 0; }
+  .batch-summary strong { color:var(--primary); }
+  .batch-merge-preview { display:grid; gap:8px; margin:10px 0 14px; }
+  .batch-merge-item { background:#f7faff; border:1px solid #d6e8ff; border-radius:7px; padding:9px 11px; font-size:13px; line-height:1.6; }
+  .batch-merge-item strong { color:var(--primary); }
+  .scroll-table-wrap { max-height:min(62vh,560px); overflow:auto; border:1px solid #eee; border-radius:8px; }
+  .scroll-table-wrap th { position:sticky; top:0; z-index:1; box-shadow:0 1px 0 #eee; }
+  .rider-actions { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+  .photo-modal { align-items:center; }
+  .photo-view-box { width:560px; max-width:92vw; }
+  .photo-view { display:block; width:100%; max-height:70vh; object-fit:contain; background:#f5f5f5; border-radius:8px; }
+  .photo-meta { color:#888; font-size:12px; margin-top:8px; }
+  @media (max-width:640px){ .form-grid{ grid-template-columns:1fr; } table{ font-size:12px; } }
+</style>
+</head>
+<body>
+<div id="loginPage">
+  <div class="login-card">
+    <h1>📦 派单管理后台</h1>
+    <p>老板端 · 发单 / 派单管理</p>
+    <div class="login-error" id="loginError"></div>
+    <input id="loginUser" placeholder="账号（默认 admin）" value="admin">
+    <input id="loginPass" type="password" placeholder="密码（默认 123456）">
+    <button onclick="doLogin()">登 录</button>
+  </div>
+</div>
+
+<div id="mainPage" class="hidden">
+  <header>
+    <div class="logo">📦 派单管理后台</div>
+    <div class="user"><span id="userName"></span><button onclick="doLogout()">退出登录</button></div>
+  </header>
+  <div class="container">
+    <div class="stats">
+      <div class="stat-card"><div class="num" id="statPending">0</div><div class="label">待抢订单</div></div>
+      <div class="stat-card"><div class="num" id="statActive">0</div><div class="label">进行中（已接单/配送中）</div></div>
+      <div class="stat-card"><div class="num" id="statToday">0</div><div class="label">今日已送达</div></div>
+      <div class="stat-card"><div class="num" id="statRiders">0</div><div class="label">骑手数量</div></div>
+      <div class="stat-card"><div class="num" id="statPenalty">¥0</div><div class="label">当前超时扣款</div></div>
+      <div class="stat-card"><div class="num" id="statBalance">¥0</div><div class="label">骑手可提现总额</div></div>
+      <div class="stat-card"><div class="num" id="statAmount">¥0</div><div class="label" id="statAmountLabel">当前账号派单金额（不含取消）</div></div>
+      <div class="stat-card hidden" id="statAmountBreakdown"><div class="num" id="statAmountSplit">¥0 / ¥0</div><div class="label">老板1 / 老板2 派单金额（不含取消）</div></div>
+    </div>
+
+    <div class="card">
+      <div class="section-head"><h2>📝 发布新订单</h2><button class="btn btn-sm" id="batchToggleBtn" onclick="toggleBatchMode()">切换批量发单</button></div>
+      <div class="form-grid">
+        <input id="fFrom" placeholder="取件地址（如：打印店）">
+        <input id="fTo" placeholder="送达地址（如：2号楼302）">
+        <input id="fAmount" type="number" min="1" step="0.5" value="3" placeholder="跑腿费（元）">
+        <div class="checkbox-row"><label><input type="checkbox" id="fUrgent" onchange="setUrgentDefault()"> ⚡ 加急单（默认 20 分钟）</label></div>
+        <div class="field"><label>抢单后必须送达（分钟）</label><input id="fDeliveryMinutes" type="number" min="1" max="1440" step="1" value="30"></div>
+        <div class="field"><label>超时扣款（元）</label><input id="fPenaltyAmount" type="number" min="0" max="1000" step="0.5" value="3"></div>
+        <textarea id="fNote" class="form-full" placeholder="备注（如：打印资料、取件人电话 138xxxx）"></textarea>
+        <div class="form-full"><button class="btn btn-primary" onclick="createOrder()">🚀 发布订单到接单大厅</button></div>
+      </div>
+      <div id="batchPanel" class="hidden">
+        <div class="batch-toolbar">
+          <div class="batch-help">公共设置会应用到所有订单；相同送达地址会自动合并为一单、跑腿费相加。每行有自己的备注时优先用自己的，没填才用公共备注。</div>
+          <div><button class="btn btn-sm" onclick="addBatchRow()">＋添加一行</button> <button class="btn btn-sm" onclick="addBatchRows(5)">＋添加5行</button></div>
+        </div>
+        <div class="form-grid">
+          <input id="bFrom" placeholder="统一取件地址（如：打印店）" value="打印店">
+          <input id="bAmount" type="number" min="0.01" step="0.5" value="3" placeholder="统一跑腿费（元）" oninput="updateBatchSummary()">
+          <div class="checkbox-row"><label><input type="checkbox" id="bUrgent" onchange="setBatchUrgentDefault()"> ⚡ 全部设为加急单</label></div>
+          <div class="field"><label>统一配送时限（分钟）</label><input id="bDeliveryMinutes" type="number" min="1" max="1440" step="1" value="30"></div>
+          <div class="field"><label>统一超时扣款（元）</label><input id="bPenaltyAmount" type="number" min="0" max="1000" step="0.5" value="3"></div>
+          <input id="bNote" placeholder="公共备注（仅在某行没填备注时使用）" oninput="updateBatchSummary()">
+        </div>
+        <div class="batch-table-wrap">
+          <table class="batch-table"><thead><tr><th class="batch-index">#</th><th>送达地址 *</th><th>本单跑腿费（可选）</th><th>本单备注（可选）</th><th>操作</th></tr></thead><tbody id="batchRows"></tbody></table>
+        </div>
+        <div class="batch-summary" id="batchSummary">共 <strong>0</strong> 单，跑腿费合计 <strong>¥0</strong></div>
+        <div class="batch-merge-preview" id="batchMergePreview"></div>
+        <button class="btn btn-primary" id="batchPublishBtn" onclick="publishBatch()">🚀 检查并批量发布</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>📋 订单管理</h2>
+      <div class="filters" id="filters">
+        <button class="filter-btn active" data-s="ALL" onclick="setFilter('ALL')">全部</button>
+        <button class="filter-btn" data-s="PENDING" onclick="setFilter('PENDING')">待抢</button>
+        <button class="filter-btn" data-s="ACCEPTED" onclick="setFilter('ACCEPTED')">已接单</button>
+        <button class="filter-btn" data-s="DELIVERING" onclick="setFilter('DELIVERING')">配送中</button>
+        <button class="filter-btn" data-s="DELIVERED" onclick="setFilter('DELIVERED')">已送达</button>
+        <button class="filter-btn" data-s="CANCELLED" onclick="setFilter('CANCELLED')">已取消</button>
+      </div>
+      <div class="scroll-table-wrap">
+        <table>
+          <thead><tr><th>单号</th><th>取件地址</th><th>送达地址</th><th>备注</th><th>跑腿费</th><th>操作人</th><th>状态</th><th>骑手</th><th>配送时限</th><th>扣款</th><th>创建时间</th><th>送达照片</th><th>操作</th></tr></thead>
+          <tbody id="orderRows"></tbody>
+        </table>
+        <div class="empty hidden" id="orderEmpty">暂无订单</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>💸 超时扣款记录</h2>
+      <div class="scroll-table-wrap">
+        <table>
+          <thead><tr><th>记录时间</th><th>单号</th><th>骑手</th><th>截止时间</th><th>扣款</th><th>状态</th><th>说明</th></tr></thead>
+          <tbody id="penaltyRows"></tbody>
+        </table>
+        <div class="empty" id="penaltyEmpty">暂无超时扣款记录</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>💰 骑手提现与余额修改记录</h2>
+      <div id="withdrawalAlert" class="withdrawal-alert hidden"></div>
+      <div class="scroll-table-wrap">
+        <table>
+          <thead><tr><th>时间</th><th>骑手</th><th>类型</th><th>操作金额</th><th>余额变化</th><th>状态</th><th>备注</th><th>操作人</th><th>审核操作</th></tr></thead>
+          <tbody id="financeRows"></tbody>
+        </table>
+        <div class="empty" id="financeEmpty">暂无提现或余额修改记录</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-head">
+        <h2>👥 骑手列表</h2>
+        <button id="addRiderBtn" class="btn btn-primary" onclick="openRiderModal('add')" style="padding:7px 16px;font-size:13px;">➕ 添加骑手</button>
+      </div>
+      <div class="riders-grid" id="ridersGrid"></div>
+    </div>
+  </div>
+</div>
+<div class="modal hidden" id="riderModal">
+  <div class="modal-box">
+    <h3 id="riderModalTitle">添加骑手</h3>
+    <input id="rmName" placeholder="骑手名字（如：派送员小王）">
+    <input id="rmUsername" placeholder="登录账号（骑手用这个登录）">
+    <input id="rmPassword" placeholder="登录密码（至少4位）">
+    <div class="modal-err" id="rmErr"></div>
+    <div class="modal-btns">
+      <button class="btn" onclick="closeRiderModal()">取消</button>
+      <button class="btn btn-primary" id="rmOk" onclick="submitRiderModal()">确定</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<div class="modal hidden" id="financeModal">
+  <div class="modal-box">
+    <h3 id="financeModalTitle">登记提现</h3>
+    <div id="financeCurrent" style="background:#f5f8ff;padding:10px;border-radius:6px;margin-bottom:12px;font-size:13px"></div>
+    <input id="fmAmount" type="number" step="0.01" placeholder="金额">
+    <input id="fmNote" maxlength="200" placeholder="备注（如：微信转账、现金结算）">
+    <div id="financeTip" style="font-size:12px;color:#888;margin-bottom:6px"></div>
+    <div class="modal-err" id="fmErr"></div>
+    <div class="modal-btns">
+      <button class="btn" onclick="closeFinanceModal()">取消</button>
+      <button class="btn btn-primary" onclick="submitFinanceRecord()">确认并记账</button>
+    </div>
+  </div>
+</div>
+<div class="modal hidden" id="deliveryModal">
+  <div class="modal-box">
+    <h3 id="deliveryModalTitle">修改配送时限</h3>
+    <label style="font-size:12px;color:#666">从骑手抢单成功开始计算</label>
+    <input id="dmMinutes" type="number" min="1" max="1440" step="1" placeholder="配送时限（分钟）">
+    <label style="font-size:12px;color:#666">超过截止时间仍未送达时扣款</label>
+    <input id="dmPenalty" type="number" min="0" max="1000" step="0.5" placeholder="超时扣款（元）">
+    <div class="modal-err" id="dmErr"></div>
+    <div class="modal-btns">
+      <button class="btn" onclick="closeDeliveryModal()">取消</button>
+      <button class="btn btn-primary" onclick="submitDeliveryRule()">保存</button>
+    </div>
+  </div>
+</div>
+<div class="modal hidden photo-modal" id="photoModal">
+  <div class="modal-box photo-view-box">
+    <h3>📷 送达照片</h3>
+    <img id="photoView" class="photo-view" alt="送达照片">
+    <div class="photo-meta" id="photoMeta"></div>
+    <div class="modal-btns"><button class="btn" onclick="closePhotoModal()">关闭</button></div>
+  </div>
+</div>
+
+<script>
+const API = location.origin;
+let TOKEN = localStorage.getItem('dsp_admin_token') || '';
+let ME = null;
+let currentFilter = 'ALL';
+let ordersCache = [];
+let penaltyCache = [];
+let financeCache = [];
+let ridersCache = [];
+let dmOrderId = null;
+let fmMode = 'withdrawal';
+let fmRiderId = null;
+
+async function api(path, opts = {}) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (TOKEN) headers['Authorization'] = 'Bearer ' + TOKEN;
+  const res = await fetch(API + path, { cache: 'no-store', ...opts, headers });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || '请求失败(' + res.status + ')');
+  return data;
+}
+
+function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2000); }
+
+async function doLogin() {
+  const username = document.getElementById('loginUser').value.trim();
+  const password = document.getElementById('loginPass').value;
+  try {
+    const r = await api('/api/login', { method: 'POST', body: JSON.stringify({ username, password, role: 'admin' }) });
+    TOKEN = r.token; ME = r;
+    localStorage.setItem('dsp_admin_token', TOKEN);
+    document.getElementById('userName').textContent = '👑 ' + r.name;
+    document.getElementById('loginPage').classList.add('hidden');
+    document.getElementById('mainPage').classList.remove('hidden');
+    toast('登录成功，欢迎回来 ' + r.name);
+    loadAll();
+  } catch (e) { document.getElementById('loginError').textContent = e.message; }
+}
+
+function doLogout() { localStorage.removeItem('dsp_admin_token'); location.reload(); }
+
+async function createOrder() {
+  const fromAddr = document.getElementById('fFrom').value.trim();
+  const toAddr = document.getElementById('fTo').value.trim();
+  const amount = parseFloat(document.getElementById('fAmount').value);
+  if (!amount || amount <= 0) { toast('请填写跑腿费金额（骑手靠这个抢单）'); return; }
+  const urgent = document.getElementById('fUrgent').checked;
+  const deliveryMinutes = parseInt(document.getElementById('fDeliveryMinutes').value, 10);
+  const penaltyAmount = parseFloat(document.getElementById('fPenaltyAmount').value);
+  const note = document.getElementById('fNote').value.trim();
+  if (!fromAddr || !toAddr) { toast('请填写取件地址和送达地址'); return; }
+  if (!Number.isInteger(deliveryMinutes) || deliveryMinutes < 1) { toast('请填写正确的配送分钟数'); return; }
+  if (!Number.isFinite(penaltyAmount) || penaltyAmount < 0) { toast('请填写正确的超时扣款金额'); return; }
+  try {
+    const r = await api('/api/orders', { method: 'POST', body: JSON.stringify({ fromAddr, toAddr, amount, urgent, note, deliveryMinutes, penaltyAmount }) });
+    toast('✅ 已发布订单 ' + r.order.no);
+    ['fFrom','fTo','fNote'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('fAmount').value = '3';
+    document.getElementById('fUrgent').checked = false;
+    document.getElementById('fDeliveryMinutes').value = '30';
+    document.getElementById('fPenaltyAmount').value = '3';
+    loadAll();
+  } catch (e) { toast(e.message); }
+}
+
+
+let batchMode = false;
+let batchRowSeq = 0;
+
+function toggleBatchMode() {
+  batchMode = !batchMode;
+  document.getElementById('batchPanel').classList.toggle('hidden', !batchMode);
+  document.querySelector('#batchPanel').previousElementSibling.classList.toggle('hidden', batchMode);
+  document.getElementById('batchToggleBtn').textContent = batchMode ? '切换单个发单' : '切换批量发单';
+  if (batchMode && !document.querySelector('#batchRows').children.length) addBatchRows(3);
+  if (batchMode) updateBatchSummary();
+}
+function addBatchRows(count) { for (let i = 0; i < count; i += 1) addBatchRow(); }
+function addBatchRow() {
+  const id = ++batchRowSeq;
+  const tr = document.createElement('tr');
+  tr.dataset.rowId = String(id);
+  tr.innerHTML = '<td class="batch-index"></td>' +
+    '<td><input class="batch-to" placeholder="如：2号楼302" oninput="updateBatchSummary()"></td>' +
+    '<td><input class="batch-amount" type="number" min="0.01" step="0.5" placeholder="默认跑腿费" oninput="updateBatchSummary()"></td>' +
+    '<td><input class="batch-note" placeholder="如：王同学 138xxxx" oninput="updateBatchSummary()"></td>' +
+    '<td><button class="btn btn-sm btn-danger" onclick="removeBatchRow(' + id + ')">删除</button></td>';
+  document.getElementById('batchRows').appendChild(tr);
+  renumberBatchRows();
+  updateBatchSummary();
+}
+function removeBatchRow(id) {
+  const row = document.querySelector('#batchRows tr[data-row-id="' + id + '"]');
+  if (row) row.remove();
+  renumberBatchRows();
+  updateBatchSummary();
+}
+function renumberBatchRows() {
+  Array.from(document.querySelectorAll('#batchRows tr')).forEach((row, i) => { row.querySelector('.batch-index').textContent = i + 1; });
+}
+function setBatchUrgentDefault() {
+  document.getElementById('bDeliveryMinutes').value = document.getElementById('bUrgent').checked ? '20' : '30';
+}
+function batchRowsData() {
+  const fromAddr = document.getElementById('bFrom').value.trim();
+  const defaultAmount = parseFloat(document.getElementById('bAmount').value);
+  const urgent = document.getElementById('bUrgent').checked;
+  const deliveryMinutes = parseInt(document.getElementById('bDeliveryMinutes').value, 10);
+  const penaltyAmount = parseFloat(document.getElementById('bPenaltyAmount').value);
+  const commonNote = document.getElementById('bNote').value.trim();
+  const rows = Array.from(document.querySelectorAll('#batchRows tr'));
+  if (!fromAddr) throw new Error('请填写统一取件地址');
+  if (!Number.isFinite(defaultAmount) || defaultAmount <= 0) throw new Error('请填写正确的统一跑腿费');
+  if (!Number.isInteger(deliveryMinutes) || deliveryMinutes < 1 || deliveryMinutes > 1440) throw new Error('配送时限必须是 1～1440 分钟');
+  if (!Number.isFinite(penaltyAmount) || penaltyAmount < 0 || penaltyAmount > 1000) throw new Error('超时扣款必须是 0～1000 元');
+  if (!rows.length) throw new Error('请至少添加一行订单');
+  const items = rows.map((row, index) => {
+    const toAddr = row.querySelector('.batch-to').value.trim();
+    const overrideInput = row.querySelector('.batch-amount');
+    const overrideAmount = parseFloat(overrideInput.value);
+    const note = row.querySelector('.batch-note').value.trim();
+    if (!toAddr && !overrideInput.value && !note) return null;
+    if (!toAddr) throw new Error('第 ' + (index + 1) + ' 行没有填写送达地址');
+    if (overrideInput.value && (!Number.isFinite(overrideAmount) || overrideAmount <= 0)) throw new Error('第 ' + (index + 1) + ' 行跑腿费不正确');
+    const effectiveNote = note || commonNote;
+    return { fromAddr, toAddr, amount: overrideInput.value ? overrideAmount : defaultAmount, urgent, deliveryMinutes, penaltyAmount, note: '', batchNotes: effectiveNote ? [effectiveNote] : [] };
+  }).filter(Boolean);
+  if (!items.length) throw new Error('请至少填写一个送达地址');
+  return items;
+}
+function updateBatchSummary() {
+  const rows = Array.from(document.querySelectorAll('#batchRows tr'));
+  const defaultAmount = parseFloat(document.getElementById('bAmount').value) || 0;
+  const total = rows.reduce((sum, row) => {
+    if (!row.querySelector('.batch-to').value.trim()) return sum;
+    const raw = row.querySelector('.batch-amount').value;
+    const amount = raw ? parseFloat(raw) : defaultAmount;
+    return sum + (Number.isFinite(amount) && amount > 0 ? amount : 0);
+  }, 0);
+  const addresses = rows.filter(row => row.querySelector('.batch-to').value.trim()).length;
+  const uniqueAddresses = new Set(rows.map(row => row.querySelector('.batch-to').value.trim().replace(/\s+/g, '').toLowerCase()).filter(Boolean)).size;
+  document.getElementById('batchSummary').innerHTML = '已填写 <strong>' + addresses + '</strong> / ' + rows.length + ' 行，合并后 <strong>' + uniqueAddresses + '</strong> 单，跑腿费合计 <strong>¥' + total.toFixed(2).replace(/\.00$/, '') + '</strong>';
+  const commonNote = document.getElementById('bNote').value.trim();
+  const groups = new Map();
+  rows.forEach(row => {
+    const toAddr = row.querySelector('.batch-to').value.trim();
+    if (!toAddr) return;
+    const key = toAddr.replace(/\s+/g, '').toLowerCase();
+    const rawAmount = row.querySelector('.batch-amount').value;
+    const amount = rawAmount ? parseFloat(rawAmount) : defaultAmount;
+    const ownNote = row.querySelector('.batch-note').value.trim();
+    if (!groups.has(key)) groups.set(key, { toAddr, amount: 0, notes: [], rows: 0 });
+    const group = groups.get(key);
+    group.amount += Number.isFinite(amount) ? amount : 0;
+    group.rows += 1;
+    if (ownNote || commonNote) group.notes.push(ownNote || commonNote);
+  });
+  document.getElementById('batchMergePreview').innerHTML = Array.from(groups.values()).map(group =>
+    '<div class="batch-merge-item"><strong>' + esc(group.toAddr) + ' · ¥' + group.amount.toFixed(2).replace(/\.00$/, '') + '</strong>' +
+    (group.rows > 1 ? '　<span>由 ' + group.rows + ' 行合并</span>' : '') +
+    (group.notes.length ? '<br>' + group.notes.map((note, i) => '备注' + (i + 1) + '：' + esc(note)).join('<br>') : '<br>无备注') + '</div>'
+  ).join('');
+}
+async function publishBatch() {
+  let items;
+  try { items = batchRowsData(); } catch (e) { toast(e.message); return; }
+  const total = items.reduce((sum, item) => sum + item.amount, 0);
+  const mergedCount = new Set(items.map(item => item.toAddr.replace(/\s+/g, '').toLowerCase())).size;
+  const mergeText = mergedCount < items.length ? '，相同地址将由 ' + items.length + ' 行合并为 ' + mergedCount + ' 单' : '';
+  if (!confirm('确认发布吗？跑腿费合计 ¥' + total.toFixed(2) + mergeText + '。')) return;
+  const button = document.getElementById('batchPublishBtn');
+  button.disabled = true;
+  button.textContent = '正在发布…';
+  try {
+    const result = await api('/api/orders/batch', { method: 'POST', body: JSON.stringify({ orders: items }) });
+    const mergedTip = result.sourceCount > result.mergedCount ? '（' + result.sourceCount + ' 行合并为 ' + result.mergedCount + ' 单）' : '';
+    toast('✅ 已批量发布 ' + result.count + ' 单' + mergedTip);
+    document.getElementById('batchRows').innerHTML = '';
+    addBatchRows(3);
+    loadAll();
+  } catch (e) { toast(e.message); }
+  finally { button.disabled = false; button.textContent = '🚀 检查并批量发布'; }
+}
+
+function setUrgentDefault() {
+  document.getElementById('fDeliveryMinutes').value = document.getElementById('fUrgent').checked ? '20' : '30';
+}
+
+function setFilter(s) {
+  currentFilter = s;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b.dataset.s === s));
+  renderOrders();
+}
+
+function statusTag(o) {
+  let html = '<span class="tag tag-' + o.status + '">' + o.statusText + '</span>';
+  if (o.urgent && o.status === 'PENDING') html += '<span class="tag-urgent">⚡加急</span>';
+  if (o.isOverdue) html += '<span class="tag-overdue">已超时</span>';
+  return html;
+}
+
+function deliveryCell(o) {
+  if (o.status === 'CANCELLED') return '<span style="color:#999">订单已取消</span>';
+  if (!o.dueAt) return '抢单后 ' + o.deliveryMinutes + ' 分钟';
+  const result = o.status === 'DELIVERED'
+    ? (o.isOverdue ? '<span class="deadline overdue">超时送达</span>' : '<span style="color:#52c41a">按时送达</span>')
+    : '<span class="deadline' + (o.isOverdue ? ' overdue' : '') + '" data-due="' + o.dueAt + '"></span>';
+  return result + '<br><span style="color:#999;font-size:11px">截止 ' + fmtTime(o.dueAt) + '</span>';
+}
+
+function penaltyCell(o) {
+  if (o.activePenaltyAmount > 0) return '<span class="penalty-active">-¥' + o.activePenaltyAmount + '</span>';
+  const waived = (o.penaltyRecords || []).filter(r => r.status === 'WAIVED').length;
+  return waived ? '<span class="penalty-waived">已撤销 ' + waived + ' 笔</span>' : '-';
+}
+
+function renderOrders() {
+  const list = currentFilter === 'ALL' ? ordersCache : ordersCache.filter(o => o.status === currentFilter);
+  const tbody = document.getElementById('orderRows');
+  document.getElementById('orderEmpty').classList.toggle('hidden', list.length > 0);
+  tbody.innerHTML = list.map(o => {
+    const actionList = [];
+    if (['PENDING', 'ACCEPTED', 'DELIVERING'].includes(o.status)) actionList.push('<button class="btn btn-sm btn-danger" onclick="cancelOrder(\'' + o.id + '\')">取消订单（不扣款）</button>');
+    else if (o.status === 'CANCELLED') actionList.push('<button class="btn btn-sm btn-primary" onclick="republish(\'' + o.id + '\')">重新发布</button>');
+    if (o.status !== 'CANCELLED') actionList.push('<button class="btn btn-sm btn-warn" onclick="openDeliveryModal(\'' + o.id + '\')">修改时限</button>');
+    const actions = actionList.join(' ');
+    const photo = o.hasDeliveryPhoto
+      ? '<button class="btn btn-sm" style="border:1px solid #1677ff;color:#1677ff;" onclick="viewPhoto(\'' + o.id + '\')">📷 查看</button>'
+      : (o.status === 'DELIVERED' ? '<span style="color:#faad14">未上传</span>' : '-');
+    return '<tr>' +
+      '<td>' + o.no + '</td>' +
+      '<td>' + esc(o.fromAddr) + '</td>' +
+      '<td>' + esc(o.toAddr) + '</td>' +
+      '<td>' + orderNoteHtml(o) + '</td>' +
+      '<td style="color:#ff4d4f;font-weight:bold;">¥' + o.amount + '</td>' +
+      '<td>' + esc(o.createdBy || '老板') + '</td>' +
+      '<td>' + statusTag(o) + '</td>' +
+      '<td>' + (o.riderName ? esc(o.riderName) : '-') + '</td>' +
+      '<td>' + deliveryCell(o) + '</td>' +
+      '<td>' + penaltyCell(o) + '</td>' +
+      '<td>' + fmtTime(o.createdAt) + '</td>' +
+      '<td>' + photo + '</td>' +
+      '<td>' + actions + '</td>' +
+      '</tr>';
+  }).join('');
+  // 统计
+  const pending = ordersCache.filter(o => o.status === 'PENDING').length;
+  const active = ordersCache.filter(o => o.status === 'ACCEPTED' || o.status === 'DELIVERING').length;
+  const today = todayKey();
+  const done = ordersCache.filter(o => o.status === 'DELIVERED' && o.deliveredAt && o.deliveredAt.slice(0,10) === today).length;
+  document.getElementById('statPending').textContent = pending;
+  document.getElementById('statActive').textContent = active;
+  document.getElementById('statToday').textContent = done;
+  const totalAmount = ordersCache.filter(o => o.status !== 'CANCELLED').reduce((sum, o) => sum + (Number(o.amount) || 0), 0);
+  document.getElementById('statAmount').textContent = '¥' + totalAmount.toFixed(2).replace(/\.00$/, '');
+  const activePenalty = penaltyCache.filter(r => r.status === 'ACTIVE').reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
+  document.getElementById('statPenalty').textContent = '¥' + activePenalty.toFixed(2).replace(/\.00$/, '');
+  renderPenalties();
+  updateAdminCountdowns();
+}
+
+function renderPenalties() {
+  const rows = document.getElementById('penaltyRows');
+  document.getElementById('penaltyEmpty').classList.toggle('hidden', penaltyCache.length > 0);
+  rows.innerHTML = penaltyCache.map(r => '<tr>' +
+    '<td>' + fmtTime(r.assessedAt) + '</td><td>' + esc(r.orderNo) + '</td><td>' + esc(r.riderName || '-') + '</td>' +
+    '<td>' + fmtTime(r.dueAt) + '</td><td class="' + (r.status === 'ACTIVE' ? 'penalty-active' : 'penalty-waived') + '">¥' + r.amount + '</td>' +
+    '<td>' + (r.status === 'ACTIVE' ? '<span class="tag-overdue">有效扣款</span>' : '<span class="tag">已撤销</span>') + '</td>' +
+    '<td>' + esc(r.status === 'ACTIVE' ? '超过送达时限' : (r.waiveReason || '已撤销')) + '</td></tr>').join('');
+}
+
+function renderFinanceRecords() {
+  const rows = document.getElementById('financeRows');
+  document.getElementById('financeEmpty').classList.toggle('hidden', financeCache.length > 0);
+  const pendingCount = canManageRiders() ? financeCache.filter(r => r.type === 'WITHDRAWAL' && r.status === 'PENDING').length : 0;
+  const alert = document.getElementById('withdrawalAlert');
+  alert.classList.toggle('hidden', pendingCount === 0);
+  alert.textContent = pendingCount ? '🔔 有 ' + pendingCount + ' 笔提现申请待审核，请及时选择通过或不通过。' : '';
+  rows.innerHTML = financeCache.map(r => {
+    const withdrawal = r.type === 'WITHDRAWAL';
+    const changeClass = r.balanceChange >= 0 ? 'money-positive' : 'money-negative';
+    const status = withdrawal ? (r.status || 'APPROVED') : '';
+    const statusText = status === 'PENDING' ? '<span class="withdrawal-pending">待审核</span>' : status === 'REJECTED' ? '<span class="withdrawal-rejected">不通过</span>' : withdrawal ? '<span class="withdrawal-approved">已通过</span>' : '-';
+    const review = status === 'PENDING' && canManageRiders() ? '<button class="btn btn-sm btn-primary" onclick="reviewWithdrawal(\'' + r.id + '\',true)">通过</button> <button class="btn btn-sm btn-danger" onclick="reviewWithdrawal(\'' + r.id + '\',false)">不通过</button>' : '-';
+    return '<tr><td>' + fmtTime(r.createdAt) + '</td><td>' + esc(r.riderName) + '</td>' +
+      '<td>' + (withdrawal ? '提现' : '手动调整') + '</td><td>¥' + Math.abs(r.amount) + '</td>' +
+      '<td class="' + changeClass + '">' + (r.balanceChange >= 0 ? '+¥' + r.balanceChange : '-¥' + Math.abs(r.balanceChange)) + '</td>' +
+      '<td>' + statusText + '</td><td>' + esc(r.note || r.reviewNote || '-') + '</td><td>' + esc(r.operator || '-') + '</td><td>' + review + '</td></tr>';
+  }).join('');
+}
+
+async function reviewWithdrawal(id, approved) {
+  const action = approved ? '通过' : '不通过';
+  if (!confirm('确定要' + action + '这笔提现申请吗？')) return;
+  try {
+    await api('/api/admin/withdrawals/' + id + '/review', { method: 'POST', body: JSON.stringify({ approved }) });
+    toast('✅ 已' + action + '提现申请');
+    loadAll();
+  } catch (e) { toast(e.message); }
+}
+
+function updateAdminCountdowns() {
+  document.querySelectorAll('.deadline[data-due]').forEach(el => {
+    const seconds = Math.floor((Date.parse(el.dataset.due) - Date.now()) / 1000);
+    if (seconds <= 0) { el.textContent = '已超时 ' + formatDuration(-seconds); el.classList.add('overdue'); }
+    else { el.textContent = '剩余 ' + formatDuration(seconds); }
+  });
+}
+function formatDuration(seconds) {
+  const m = Math.floor(seconds / 60), s = Math.max(0, seconds % 60);
+  return (m > 0 ? m + '分' : '') + s + '秒';
+}
+
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function orderNoteHtml(o) {
+  const lines = [];
+  if (o.note) lines.push('公共备注：' + o.note);
+  if (Array.isArray(o.batchNotes)) o.batchNotes.forEach((n, i) => lines.push('备注' + (i + 1) + '：' + n));
+  return lines.length ? lines.map(esc).join('<br>') : '-';
+}
+function fmtTime(t) { if (!t) return '-'; const d = new Date(t); return d.toLocaleString('zh-CN', { hour12: false }).slice(0, 16); }
+function todayKey() { return new Date().toISOString().slice(0, 10); }
+
+// ---- 骑手管理：弹窗 ----
+let rmMode = 'add';
+let rmRiderId = null;
+function openRiderModal(mode, id, name) {
+  rmMode = mode; rmRiderId = id || null;
+  document.getElementById('rmErr').textContent = '';
+  if (mode === 'add') {
+    document.getElementById('riderModalTitle').textContent = '➕ 添加骑手';
+    document.getElementById('rmName').value = '';
+    document.getElementById('rmUsername').value = '';
+    document.getElementById('rmUsername').disabled = false;
+    document.getElementById('rmUsername').placeholder = '登录账号（骑手用这个登录）';
+    document.getElementById('rmPassword').value = '';
+    document.getElementById('rmPassword').placeholder = '登录密码（至少4位）';
+  } else {
+    document.getElementById('riderModalTitle').textContent = '✏️ 编辑骑手：' + name;
+    document.getElementById('rmName').value = name;
+    document.getElementById('rmUsername').value = '';
+    document.getElementById('rmUsername').disabled = true;
+    document.getElementById('rmUsername').placeholder = '账号不可修改';
+    document.getElementById('rmPassword').value = '';
+    document.getElementById('rmPassword').placeholder = '新密码（不填则保持原密码）';
+  }
+  document.getElementById('riderModal').classList.remove('hidden');
+}
+function closeRiderModal() {
+  document.getElementById('riderModal').classList.add('hidden');
+}
+async function submitRiderModal() {
+  const name = document.getElementById('rmName').value.trim();
+  const username = document.getElementById('rmUsername').value.trim();
+  const password = document.getElementById('rmPassword').value;
+  const errEl = document.getElementById('rmErr');
+  errEl.textContent = '';
+  if (!name) { errEl.textContent = '请填写骑手名字'; return; }
+  try {
+    if (rmMode === 'add') {
+      if (!username || !password) { errEl.textContent = '请填写账号和密码'; return; }
+      const r = await api('/api/admin/riders', { method: 'POST', body: JSON.stringify({ name, username, password }) });
+      toast('✅ 已添加骑手：' + r.rider.name + '（账号 ' + r.rider.username + '）');
+    } else {
+      const body = { name };
+      if (password) body.password = password;
+      const r = await api('/api/admin/riders/' + rmRiderId, { method: 'PUT', body: JSON.stringify(body) });
+      toast('✅ 已保存骑手信息');
+    }
+    closeRiderModal();
+    loadAll();
+  } catch (e) { errEl.textContent = e.message; }
+}
+async function delRider(id, name) {
+  if (!confirm('确定删除骑手「' + name + '」吗？\n删除后该骑手将无法登录（历史订单记录保留）。')) return;
+  try {
+    await api('/api/admin/riders/' + id, { method: 'DELETE' });
+    toast('🗑️ 已删除骑手：' + name);
+    loadAll();
+  } catch (e) { toast(e.message); }
+}
+
+async function cancelOrder(id) {
+  if (!confirm('确定取消该订单吗？取消后骑手无需继续配送，不扣款；本单已产生的超时扣款也会撤销。')) return;
+  try { await api('/api/orders/' + id + '/cancel', { method: 'POST' }); toast('订单已取消，骑手不扣款'); loadAll(); } catch (e) { toast(e.message); }
+}
+async function republish(id) {
+  try { await api('/api/orders/' + id + '/republish', { method: 'POST' }); toast('已重新发布到接单大厅'); loadAll(); } catch (e) { toast(e.message); }
+}
+
+async function viewPhoto(id) {
+  try {
+    const r = await api('/api/orders/' + id + '/delivery-photo');
+    document.getElementById('photoView').src = r.photo;
+    document.getElementById('photoMeta').textContent = r.uploadedAt ? '上传时间：' + fmtTime(r.uploadedAt) : '';
+    document.getElementById('photoModal').classList.remove('hidden');
+  } catch (e) { toast(e.message); }
+}
+function closePhotoModal() {
+  document.getElementById('photoModal').classList.add('hidden');
+  document.getElementById('photoView').removeAttribute('src');
+}
+
+function openDeliveryModal(id) {
+  const order = ordersCache.find(o => o.id === id);
+  if (!order) return;
+  dmOrderId = id;
+  document.getElementById('deliveryModalTitle').textContent = '⏱ 修改 ' + order.no + ' 的配送规则';
+  document.getElementById('dmMinutes').value = order.deliveryMinutes;
+  document.getElementById('dmPenalty').value = order.penaltyAmount;
+  document.getElementById('dmErr').textContent = '';
+  document.getElementById('deliveryModal').classList.remove('hidden');
+}
+function closeDeliveryModal() { document.getElementById('deliveryModal').classList.add('hidden'); dmOrderId = null; }
+async function submitDeliveryRule() {
+  const deliveryMinutes = parseInt(document.getElementById('dmMinutes').value, 10);
+  const penaltyAmount = parseFloat(document.getElementById('dmPenalty').value);
+  const err = document.getElementById('dmErr');
+  err.textContent = '';
+  if (!Number.isInteger(deliveryMinutes) || deliveryMinutes < 1 || deliveryMinutes > 1440) { err.textContent = '配送时限必须是 1～1440 分钟'; return; }
+  if (!Number.isFinite(penaltyAmount) || penaltyAmount < 0 || penaltyAmount > 1000) { err.textContent = '扣款必须是 0～1000 元'; return; }
+  try {
+    await api('/api/orders/' + dmOrderId + '/delivery-rule', { method: 'PUT', body: JSON.stringify({ deliveryMinutes, penaltyAmount }) });
+    closeDeliveryModal(); toast('✅ 配送时限已修改'); loadAll();
+  } catch (e) { err.textContent = e.message; }
+}
+
+function openFinanceModal(mode, riderId) {
+  const rider = ridersCache.find(r => r.id === riderId);
+  if (!rider) return;
+  fmMode = mode; fmRiderId = riderId;
+  const withdrawal = mode === 'withdrawal';
+  document.getElementById('financeModalTitle').textContent = (withdrawal ? '💸 登记提现：' : '✏️ 手动调整余额：') + rider.name;
+  document.getElementById('financeCurrent').innerHTML = '当前可提现余额：<span class="balance">¥' + rider.stats.availableBalance + '</span>';
+  document.getElementById('fmAmount').value = '';
+  document.getElementById('fmAmount').min = withdrawal ? '0.01' : '';
+  document.getElementById('fmAmount').placeholder = withdrawal ? '本次提现金额' : '增加填正数，减少填负数';
+  document.getElementById('fmNote').value = '';
+  document.getElementById('financeTip').textContent = withdrawal ? '确认已经给骑手付款后再登记。' : '例如增加 5 元填 5，减少 3 元填 -3；每次修改都会留记录。';
+  document.getElementById('fmErr').textContent = '';
+  document.getElementById('financeModal').classList.remove('hidden');
+}
+function closeFinanceModal() { document.getElementById('financeModal').classList.add('hidden'); fmRiderId = null; }
+async function submitFinanceRecord() {
+  const amount = parseFloat(document.getElementById('fmAmount').value);
+  const note = document.getElementById('fmNote').value.trim();
+  const err = document.getElementById('fmErr');
+  err.textContent = '';
+  if (!Number.isFinite(amount) || amount === 0 || (fmMode === 'withdrawal' && amount < 0)) { err.textContent = '请填写正确的金额'; return; }
+  const path = fmMode === 'withdrawal' ? 'withdrawals' : 'balance-adjustments';
+  try {
+    await api('/api/admin/riders/' + fmRiderId + '/' + path, { method: 'POST', body: JSON.stringify({ amount, note }) });
+    closeFinanceModal(); toast(fmMode === 'withdrawal' ? '✅ 提现已登记' : '✅ 余额调整已记录'); loadAll();
+  } catch (e) { err.textContent = e.message; }
+}
+
+async function loadAll() {
+  try {
+    const [ord, rid, penalties, finances] = await Promise.all([api('/api/admin/orders?status=ALL'), api('/api/admin/riders'), api('/api/admin/penalties'), api('/api/admin/finance-records')]);
+    ordersCache = ord.orders;
+    if (ord.viewer) ME = ord.viewer;
+    penaltyCache = penalties.records;
+    financeCache = finances.records;
+    ridersCache = rid.riders;
+    document.getElementById('statRiders').textContent = rid.riders.length;
+    const totalBalance = rid.riders.reduce((sum, r) => sum + (Number(r.stats.availableBalance) || 0), 0);
+    document.getElementById('statBalance').textContent = '¥' + totalBalance.toFixed(2).replace(/\.00$/, '');
+    const summary = ord.amountSummary || { total: totalAmountFor(ordersCache), byOperator: {} };
+    document.getElementById('statAmount').textContent = '¥' + Number(summary.total || 0).toFixed(2).replace(/\.00$/, '');
+    const split = document.getElementById('statAmountBreakdown');
+    if (ME && ME.isPrimary) {
+      split.classList.remove('hidden');
+      const first = (summary.byAdminId || {}).a1 || 0;
+      const second = (summary.byAdminId || {}).a2 || 0;
+      document.getElementById('statAmountSplit').textContent = '¥' + Number(first).toFixed(2).replace(/\.00$/, '') + ' / ¥' + Number(second).toFixed(2).replace(/\.00$/, '');
+    } else split.classList.add('hidden');
+    document.getElementById('statAmountLabel').textContent = ME && ME.isPrimary ? '全部派单金额（不含取消）' : '我的派单金额（不含取消）';
+    document.getElementById('addRiderBtn').classList.toggle('hidden', !canManageRiders());
+    renderOrders();
+    renderFinanceRecords();
+    document.getElementById('ridersGrid').innerHTML = rid.riders.map(r =>
+      '<div class="rider-card"><div class="name"><span class="dot ' + (r.online ? 'on' : 'off') + '"></span>' + esc(r.name) + '</div>' +
+      '<div class="meta">账号：' + esc(r.username) + '<br>今日完成：' + r.stats.todayDelivered + ' 单　累计完成：' + r.stats.totalDelivered + ' 单<br>累计跑腿费：¥' + r.stats.totalEarn + '　超时扣款：¥' + r.stats.totalPenalty + '<br>已提现：¥' + r.stats.totalWithdrawn + '　人工调整：' + (r.stats.totalAdjustment >= 0 ? '+¥' + r.stats.totalAdjustment : '-¥' + Math.abs(r.stats.totalAdjustment)) + '<br><span class="balance">可提现：¥' + r.stats.availableBalance + '</span></div>' +
+      (canManageRiders() ? '<div class="rider-actions">' +
+      '<button class="btn btn-sm btn-warn" onclick="openFinanceModal(\'adjustment\',\'' + r.id + '\')">调整余额</button>' +
+      '<button class="btn btn-sm" style="border:1px solid #d9d9d9;color:#555;" onclick="openRiderModal(\'edit\',\'' + r.id + '\',\'' + r.name + '\')">✏️ 编辑</button>' +
+      '<button class="btn btn-sm btn-danger" onclick="delRider(\'' + r.id + '\',\'' + r.name + '\')">🗑️ 删除</button>' +
+      '</div>' : '') + '</div>'
+    ).join('') || '<div class="empty">暂无骑手，点右上角「添加骑手」</div>';
+  } catch (e) { /* 网络错误时静默，下轮轮询重试 */ }
+}
+
+function canManageRiders() { return !!(ME && ME.isPrimary); }
+function totalAmountFor(list) { return list.filter(o => o.status !== 'CANCELLED').reduce((sum, o) => sum + (Number(o.amount) || 0), 0); }
+
+// WebSocket 实时刷新 + 15秒轮询兜底
+let ws = null;
+function connectWs() {
+  try {
+    const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+    ws = new WebSocket(proto + '://' + location.host + '/ws');
+    ws.onmessage = () => loadAll();
+    ws.onclose = () => setTimeout(connectWs, 3000);
+  } catch (e) {}
+}
+connectWs();
+setInterval(loadAll, 15000);
+setInterval(updateAdminCountdowns, 1000);
+
+// 自动登录（token 有效时直接进入）
+(async function init() {
+  if (TOKEN) {
+    try {
+      const r = await api('/api/admin/orders?status=ALL');
+      ME = r.viewer || ME;
+      document.getElementById('userName').textContent = '👑 ' + ((ME && ME.name) || '老板');
+      document.getElementById('loginPage').classList.add('hidden');
+      document.getElementById('mainPage').classList.remove('hidden');
+      loadAll();
+    } catch (e) { TOKEN = ''; localStorage.removeItem('dsp_admin_token'); }
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+<view class="page home-page">
+  <view class="topline"><text class="eyebrow">CAMPUS DELIVERY</text><text class="mode">{{modeLabel}}</text></view>
+  <view class="hero"><view class="hero-copy"><text class="hero-kicker">让校园生活，轻一点</text><text class="hero-title">课间下单
+送到寝室</text><text class="hero-sub">打印 · 外卖 · 快递，一站办好</text></view><image class="hero-art" src="/assets/hero.png" mode="aspectFit" /></view>
+  <view class="notice">{{mode === 'connected' ? '订单发送至业务后台 · 微信登录与在线收款尚未接入' : '客户小程序初稿 · 体验登录与付款均为演示'}}</view>
+  <view class="service-grid">
+    <button class="service-item {{service === 'print' ? 'selected' : ''}}" data-service="print" bindtap="selectService"><image src="/assets/icon-print.png" /><text>资料打印</text><text class="service-caption">讲义资料送上门</text></button>
+    <button class="service-item {{service === 'food' ? 'selected' : ''}}" data-service="food" bindtap="selectService"><image src="/assets/icon-food.png" /><text>外卖代取</text><text class="service-caption">热饭不等人</text></button>
+    <button class="service-item {{service === 'parcel' ? 'selected' : ''}}" data-service="parcel" bindtap="selectService"><image src="/assets/icon-parcel.png" /><text>快递代取</text><text class="service-caption">省下一趟路</text></button>
+  </view>
+  <button class="card address-card" bindtap="editAddress"><view class="address-mark">寝</view><view class="address-copy"><text class="section-title">{{address ? address.area + ' · ' + address.building + ' · ' + address.room : '先告诉我们，送到哪里'}}</text><text class="muted">{{address ? address.name + '  ' + address.phone : '填写寝室地址，无需获取定位'}}</text></view><text class="arrow">›</text></button>
+  <view class="card order-form"><view class="row"><text class="section-title">{{serviceName}}</text><button class="text-btn" bindtap="showHelp">服务说明</button></view>
+    <block wx:if="{{service === 'print'}}">
+      <button class="upload-box" bindtap="chooseFiles" disabled="{{busy || uploading}}"><text class="upload-plus">＋</text><text class="upload-title">选择需要打印的文件</text><text class="muted">从微信聊天选择 · 最多20个 · 单个≤20MB</text></button>
+      <text class="file-local-note">{{mode === 'connected' ? '支持PDF、Word和图片；显示预计价格，最终按WPS核页。不会自动合页' : mode === 'local' ? '实际文件将上传到当前电脑的本地演示后台，PDF自动核页' : '演示模式：文件只在本机选择，未上传到打印店'}}</text>
+      <button wx:if="{{mode !== 'connected'}}" class="secondary-btn sample-btn" bindtap="addSample">用3页双面讲义体验报价</button>
+      <view class="file-item" wx:for="{{files}}" wx:key="id"><view class="file-top"><view class="file-heading"><text class="file-name">{{item.name}}</text><text class="muted">{{item.sizeLabel}} · {{item.pages ? item.pages + '页' : '待店家核页'}}</text></view><button class="text-btn remove-btn" data-id="{{item.id}}" bindtap="removeFile">移除</button></view>
+        <view wx:if="{{item.sample}}" class="file-state">演示样例 · 未上传实际文件</view>
+        <block wx:else>
+          <view wx:if="{{item.uploadStatus === 'queued' || item.uploadStatus === 'uploading'}}" class="file-state">{{item.uploadStatus === 'queued' ? '等待上传' : '正在上传 ' + item.uploadProgress + '%'}}<progress percent="{{item.uploadProgress}}" stroke-width="4" activeColor="#28734e" /></view>
+          <view wx:elif="{{item.uploadStatus === 'failed'}}" class="file-state file-error"><text>未上传成功：{{item.uploadError}}</text><button class="text-btn" data-id="{{item.id}}" bindtap="retryUpload" disabled="{{busy || uploading}}">重试上传</button></view>
+          <view wx:elif="{{(mode === 'local' || mode === 'connected') && item.uploaded}}" class="file-state">{{mode === 'connected' ? '文件已上传到业务后台' : '文件已上传到本地演示后台'}}</view>
+          <view wx:else class="file-state">仅保留本机文件 · 未上传</view>
+          <text wx:if="{{item.reviewReason}}" class="file-review">待核页：{{item.reviewReason}}</text>
+        </block>
+        <view class="file-options"><view class="number-field" wx:if="{{item.sample}}"><text>样例页数</text><input type="number" value="{{item.pages}}" data-id="{{item.id}}" data-field="pages" bindblur="changeFile" /></view><view class="number-field"><text>份数</text><input type="number" value="{{item.copies}}" data-id="{{item.id}}" data-field="copies" bindblur="changeFile" /></view><label class="duplex"><text>双面</text><switch checked="{{item.duplex}}" color="#28734e" data-id="{{item.id}}" data-field="duplex" bindchange="changeFile" /></label></view>
+      </view>
+      <view class="pricing-note">计价说明：按实际纸张计张，双面3页为2张；每份分别计算尾页，20张/50张进入对应档位。</view>
+    </block>
+    <block wx:else><view class="field"><text class="label">{{service === 'food' ? '取餐地点' : '快递站点'}}</text><input class="input" placeholder="填写具体窗口或取件站" value="{{pickup}}" data-field="pickup" bindinput="inputField" maxlength="80" /></view><view class="field"><text class="label">{{service === 'food' ? '取餐号 / 手机尾号' : '取件码 / 件数'}}</text><input class="input" placeholder="请填写便于取件的信息" value="{{code}}" data-field="code" bindinput="inputField" maxlength="100" /></view><label wx:if="{{service === 'food'}}" class="urgent-row"><view><text>加急代取</text><text class="muted">{{service === 'food' ? '普通2元，加急3元' : '加急与大件费用待店家确认'}}</text></view><switch color="#28734e" checked="{{urgent}}" bindchange="toggleUrgent" /></label></block>
+    <view class="field"><text class="label">订单备注（选填）</text><textarea class="input note-input" placeholder="例如装订要求、方便联系的时间" value="{{note}}" maxlength="300" data-field="note" bindinput="inputField" /></view>
+  </view>
+  <view class="card checkout"><view class="quote-row"><view><text class="muted">{{service === 'print' ? '预估费用' : '服务费用'}}</text><text class="quote-price">{{quoteView}}</text></view><text class="checkout-tag">{{mode === 'connected' ? '下单后付款' : '确认后付款'}}</text></view><text class="muted quote-hint">{{quoteHint}}</text><button class="primary-btn submit" loading="{{busy}}" disabled="{{busy || (service === 'print' && uploading)}}" bindtap="submitOrder">{{busy ? '正在创建订单' : (service === 'print' && uploading ? '请等待文件上传完成' : '确认信息，创建订单')}}</button></view>
+  <text class="footer-note">校园里的小事，我们一起办好</text>
+</view>

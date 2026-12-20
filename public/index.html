@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#2563eb" />
+  <title>送单路线规划 · 打印店配送助手</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <h1>📦 送单路线规划</h1>
+      <p>打印店 · 宿舍配送助手</p>
+      <span id="mode-badge" class="mode-badge hidden"></span>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>➕ 添加待送订单</h2>
+      <div class="row">
+        <select id="building-select" class="grow"></select>
+        <input id="room-input" class="room" inputmode="numeric" autocomplete="off" placeholder="宿舍号 如 302" />
+        <button id="add-btn" class="primary">添加</button>
+      </div>
+      <div class="row options">
+        <label class="chk"><input type="checkbox" id="urgent-check" /><span>⚡ 加急</span></label>
+        <input id="note-input" class="grow" placeholder="备注：姓名 / 电话（可选）" />
+      </div>
+      <details class="bulk">
+        <summary>批量录入多个宿舍号（每行一个）</summary>
+        <textarea id="bulk-input" rows="4" placeholder="302&#10;305&#10;412&#10;208"></textarea>
+        <div class="row">
+          <label class="chk"><input type="checkbox" id="bulk-urgent" /><span>全部标记为加急</span></label>
+          <button id="bulk-btn" class="ghost">批量添加</button>
+        </div>
+        <p class="hint">批量添加的订单使用上方选择的楼栋，支持空格 / 逗号分隔。</p>
+      </details>
+    </section>
+
+    <section class="card">
+      <div class="section-head">
+        <h2>🗂 待送订单 <span id="order-count" class="count"></span></h2>
+        <button id="clear-btn" class="link danger">清空全部</button>
+      </div>
+      <ul id="order-list" class="order-list"></ul>
+      <p id="empty-orders" class="empty">还没有订单，先在上方添加宿舍号吧</p>
+    </section>
+
+    <section class="card hidden" id="result-section">
+      <div class="section-head">
+        <h2>🗺 送单路线</h2>
+        <button id="close-result-btn" class="link">收起</button>
+      </div>
+      <div id="stats"></div>
+      <ol id="route-list" class="route-list"></ol>
+      <div id="tips" class="tips"></div>
+      <div class="row actions">
+        <button id="copy-btn" class="ghost grow">📋 复制路线文本，发微信给派送员</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="section-head"><h2>🏢 楼栋管理</h2></div>
+      <div class="row">
+        <input id="building-input" class="grow" placeholder="新楼栋名，如 3号楼" />
+        <button id="building-add-btn" class="ghost">添加楼栋</button>
+      </div>
+      <ul id="building-list" class="building-list"></ul>
+    </section>
+  </main>
+
+  <div class="sticky-bar">
+    <button id="plan-btn" class="primary big">🚀 一键生成送单路线</button>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="app.js"></script>
+</body>
+</html>

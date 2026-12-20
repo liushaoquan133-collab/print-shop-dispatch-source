@@ -1,0 +1,37 @@
+
+<view class="hall">
+  <view class="status-bar" wx:if="{{wsOn === false}}">🔄 网络波动，正在自动重连（不影响抢单，列表会自动刷新）</view>
+  <view class="card count-bar">
+    <text>🕐 当前待抢订单</text>
+    <text class="count">{{orders.length}} 单</text>
+  </view>
+
+  <view wx:if="{{!orders.length}}" class="empty">暂无待抢订单
+下拉刷新试试</view>
+
+  <view class="card order" wx:for="{{orders}}" wx:key="id">
+    <view class="order-head">
+      <text class="no">{{item.no}}</text>
+      <text class="urgent" wx:if="{{item.urgent}}">⚡加急</text>
+      <text class="fee {{item.urgent ? 'fee-urgent' : ''}}">¥{{item.amount}}</text>
+    </view>
+    <view class="addr-row">
+      <view class="dot-from"></view>
+      <text class="addr">{{item.fromAddr}}</text>
+    </view>
+    <view class="addr-row">
+      <view class="dot-to"></view>
+      <text class="addr">{{item.toAddr}}</text>
+    </view>
+    <view class="note" wx:if="{{item.notes.length}}">
+      <view wx:for="{{item.notes}}" wx:for-item="note" wx:key="index">
+        <text class="note-label">{{note.label}}：</text>{{note.text}}
+      </view>
+    </view>
+    <view class="delivery-rule">⏱ {{item.deliveryRuleText}}</view>
+    <view class="time">{{item.createdAtText}}</view>
+    <button class="btn-primary grab {{grabbingIds[item.id] ? 'disabled' : ''}}" bindtap="grab" data-id="{{item.id}}">
+      {{grabbingIds[item.id] ? '抢单中…' : '🚀 抢单'}}
+    </button>
+  </view>
+</view>

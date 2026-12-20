@@ -1,0 +1,26 @@
+node_modules/
+data/store.json
+dispatch/data/dispatch.json
+dispatch/data-test/
+dispatch/deploy/data-test/
+发布包/
+dispatch/cloudflared.exe
+dispatch/cloudflare/.wrangler/
+*.log
+sea-bundle.cjs
+sea-prep.blob
+sea-config.json
+dispatch/android/.local/
+dispatch/android/build/
+.customer-preview-data/
+dispatch/customer-miniapp/project.private.config.json
+/.customer-business-data/
+
+# Local runtime data and deployment records
+/outputs/
+/dispatch/data-batch-test/
+/dispatch/deploy/data-batch-test/
+**/project.private.config.json
+**/__pycache__/
+*.pyc
+/dispatch/dispatch-deploy.zip

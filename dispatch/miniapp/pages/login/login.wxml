@@ -1,0 +1,16 @@
+
+<view class="login-page">
+  <view class="login-card">
+    <view class="logo">🛵 骑手接单</view>
+    <view class="sub">派单系统 · 骑手端</view>
+    <view class="field">
+      <input class="input" placeholder="账号（如 rider1）" value="{{username}}" bindinput="onUser" />
+    </view>
+    <view class="field">
+      <input class="input" password placeholder="密码" value="{{password}}" bindinput="onPass" />
+    </view>
+    <view class="err">{{error}}</view>
+    <button class="btn-primary" bindtap="doLogin" loading="{{loading}}">登 录</button>
+    <view class="tip">默认骑手账号：rider1 / 123456</view>
+  </view>
+</view>

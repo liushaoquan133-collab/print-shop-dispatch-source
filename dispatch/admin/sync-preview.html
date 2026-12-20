@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>校印到家 · 三端同步演示</title><link rel="stylesheet" href="customer/sync-preview.css"></head>
+<body><header class="overview"><div><p class="eyebrow">校印到家 / LOCAL PREVIEW</p><h1>一份订单，三端同步。</h1><p class="intro">客户下单，老板处理，骑手配送。三个窗口共享本机测试数据，操作后自动同步。</p></div><div class="demo-note"><strong>本地同步演示 · 非生产后台</strong><span>客户付款为模拟，不会扣款。所有角色均可查看本机演示沙箱，无真实权限认证。</span></div></header>
+<main class="preview-grid">
+  <section class="preview-column"><div class="column-heading"><div><span class="number">01</span><h2>客户端</h2><p>下单 · 模拟付款 · 确认收货</p></div><a href="customer.html?miniapp=1" target="_blank" rel="noopener">单独打开 ↗</a></div><div class="frame-wrap customer-frame"><iframe title="客户端本地同步预览" src="customer.html?miniapp=1"></iframe></div></section>
+  <section class="preview-column"><div class="column-heading"><div><span class="number">02</span><h2>老板端</h2><p>接单 · 核页打印 · 快递核价</p></div><a href="operator-preview.html?role=merchant" target="_blank" rel="noopener">单独打开 ↗</a></div><div class="frame-wrap"><iframe title="老板端本地同步预览" src="operator-preview.html?role=merchant"></iframe></div></section>
+  <section class="preview-column"><div class="column-heading"><div><span class="number">03</span><h2>骑手端</h2><p>取件 · 拍照 · 配送到寝室</p></div><a href="operator-preview.html?role=rider" target="_blank" rel="noopener">单独打开 ↗</a></div><div class="frame-wrap"><iframe title="骑手端本地同步预览" src="operator-preview.html?role=rider"></iframe></div></section>
+</main><footer>先在客户端创建订单，再到老板端或骑手端推进流程。拍照动作可使用带“非真实配送”标注的演示照片。</footer></body></html>

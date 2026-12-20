@@ -1,0 +1,58 @@
+<view class="page detail-page">
+  <view wx:if="{{!loggedIn}}" class="card empty"><view class="section-title">{{mode === 'connected' ? '开启设备身份后查看自己的订单' : '登录后查看自己的订单'}}</view><button class="primary-btn login-button" bindtap="login">{{mode === 'connected' ? '开始使用' : '前往登录'}}</button></view>
+  <block wx:else>
+    <view wx:if="{{loading && !order}}" class="empty muted">正在加载订单…</view>
+    <view wx:if="{{error}}" class="card detail-error"><text>{{error}}</text><button size="mini" bindtap="retry">重试</button></view>
+    <block wx:if="{{order}}">
+      <view wx:if="{{mode === 'demo'}}" class="notice">本机演示 · 无真实配送，不会扣款</view>
+      <view class="card status-card">
+        <view class="status-heading"><icon wx:if="{{order.confirmed}}" type="success" size="26" color="#1b7650"/><text>{{order.statusLabel}}</text></view>
+        <view class="status-description">{{order.description}}</view>
+        <view class="payment-line"><text>付款状态</text><text>{{order.paymentLabel}}</text></view><button wx:if="{{mode === 'connected' && order.paymentStatus === 'PENDING'}}" size="mini" bindtap="queryPayment" disabled="{{busy}}">查询付款结果</button>
+        <view wx:if="{{order.canConfirm}}" class="delivery-notice">骑手已送达，请核对放置照片并确认是否收到。</view>
+        <view wx:if="{{order.confirmed}}" class="delivery-notice">{{order.service === 'food' ? '骑手已送达，如有问题可提交订单申诉。' : '你已确认收到，感谢使用校园服务。'}}</view>
+      </view>
+      <view class="card">
+        <view class="section-title">配送进度</view>
+        <view class="timeline">
+          <view wx:for="{{order.steps}}" wx:key="status" class="step {{item.done ? 'step-done' : ''}} {{item.current ? 'step-current' : ''}}">
+            <view class="step-dot"></view><view class="step-content"><view class="step-title">{{item.label}}</view><view wx:if="{{item.atText}}" class="step-time">{{item.atText}}</view><text wx:if="{{item.current}}" class="current-label">当前进度</text></view>
+          </view>
+        </view>
+      </view>
+      <view wx:if="{{order.pickupReview && order.pickupReview.status === 'RETAKE_REQUESTED'}}" class="card review-notice"><view class="section-title">等待骑手补拍取件照片</view><text>{{order.pickupReview.reason}}</text><view class="muted">照片补拍后由审核员或老板重新估价。</view></view>
+      <view wx:if="{{order.photoError}}" class="card detail-error"><text>{{order.photoError}}</text><button size="mini" bindtap="retry">重试照片</button></view>
+      <view wx:if="{{order.pickupPhotoUrl || order.deliveryPhotoUrl}}" class="card"><view class="section-title">配送照片</view><view class="photo-grid">
+        <view wx:if="{{order.pickupPhotoUrl}}" class="photo-item"><image class="order-photo" src="{{order.pickupPhotoUrl}}" mode="aspectFill" data-url="{{order.pickupPhotoUrl}}" bindtap="preview"/><text>取件 / 估价照片</text></view>
+        <view wx:if="{{order.deliveryPhotoUrl}}" class="photo-item"><image class="order-photo" src="{{order.deliveryPhotoUrl}}" mode="aspectFill" data-url="{{order.deliveryPhotoUrl}}" bindtap="preview"/><text>送达放置照片</text></view>
+      </view></view>
+      <view class="card"><view class="section-title">订单信息</view>
+        <view class="info-row"><text class="info-label">服务类型</text><text>{{order.serviceLabel}}</text></view>
+        <view class="info-row"><text class="info-label">订单编号</text><text class="info-value">{{order.no || order.id}}</text></view>
+        <view class="info-row"><text class="info-label">送达地址</text><text class="info-value">{{order.addressText}}</text></view>
+        <view wx:if="{{order.address.name}}" class="info-row"><text class="info-label">收件人</text><text>{{order.address.name}} {{order.address.phone}}</text></view>
+        <view wx:if="{{order.pickup}}" class="info-row"><text class="info-label">取件地点</text><text class="info-value">{{order.pickup}}</text></view>
+        <view wx:if="{{order.code}}" class="info-row"><text class="info-label">取件码</text><text class="pickup-code">{{order.code}}</text></view>
+        <view wx:if="{{order.urgent}}" class="info-row"><text class="info-label">配送要求</text><text>加急</text></view>
+        <view wx:if="{{order.note}}" class="info-row"><text class="info-label">备注</text><text class="info-value">{{order.note}}</text></view>
+        <view wx:for="{{order.files}}" wx:key="id" class="file-item"><view>{{item.name}}</view><text class="muted">{{item.pages ? item.pages + ' 页' : item.estimatedPages ? '预计 ' + item.estimatedPages + ' 页' : '待WPS核页'}} · {{item.copies}} 份 · {{item.duplex ? '双面' : '单面'}}</text><view wx:if="{{mode === 'connected'}}" class="muted">{{item.verification === 'wps' || item.verification === 'wps-manual' ? '已按WPS核实' : item.verification === 'image' ? '图片打印' : '预计页数仅供参考，等待WPS核实'}}</view><view wx:if="{{item.reviewReason}}" class="muted">核页说明：{{item.reviewReason}}</view><button wx:if="{{(mode === 'local' || mode === 'connected') && item.downloadUrl}}" size="mini" data-id="{{item.id}}" bindtap="openOriginal">查看原文件</button></view>
+        <view class="info-row amount-row"><text>{{mode === 'connected' ? '订单报价' : order.service === 'print' ? '打印费（配送费待确认）' : '订单金额'}}</text><text class="price">{{order.amountText}}</text></view>
+        <view wx:for="{{order.costLines}}" wx:key="label" class="info-row"><text class="info-label">{{item.label}}</text><text>{{item.amountText}}</text></view>
+        <view wx:if="{{order.printSummary}}" class="muted price-explanation">{{order.printSummary}}</view>
+      </view>
+      <view wx:if="{{order.refundLabel}}" class="card"><view class="section-title">退款进度</view><view>{{order.refundLabel}}</view><view wx:if="{{order.refundAmountText}}">退款金额 {{order.refundAmountText}}</view><view wx:if="{{order.refund.reason}}" class="muted">{{order.refund.reason}}</view><view wx:if="{{order.refund.reviewReason}}" class="muted">{{order.refund.reviewReason}}</view><view wx:if="{{order.refund.completedAt}}" class="muted">到账时间 {{order.refund.completedAt}}</view></view>
+      <view wx:if="{{order.handoffPending}}" class="card delivery-notice">订单已取消，物品已取出或资料已开始处理，请联系老板与骑手完成交接。</view>
+      <view wx:if="{{order.handoff && order.handoff.status === 'RESOLVED'}}" class="card"><view class="section-title">物品交接已处理</view><text>{{order.handoff.result}}</text><view class="muted">退款进度请单独查看。</view></view>
+      <view wx:if="{{order.appealLabel}}" class="card"><view class="section-title">{{order.appealLabel}}</view><text>{{order.appeal.reason}}</text><view class="muted">提交时间 {{order.appealTimeText}}</view><view wx:if="{{order.appeal.result}}" class="appeal-result"><view>老板处理结果</view><text>{{order.appeal.result}}</text><view class="muted">{{order.appealResolvedText}}</view></view></view>
+      <view wx:if="{{order.estimatedAmountText}}" class="card"><view>{{order.estimatedAmountText}}</view><text class="muted">预计打印费用，最终按WPS核实页数及配送费计算。</text></view>
+      <view wx:if="{{order.canPay || order.canConfirm || order.canCancel || order.canAppeal}}" class="card action-card">
+        <view wx:if="{{order.canPay}}" class="muted action-hint">{{mode === 'connected' ? '按显示金额直接付款；支付尚未开通时不会扣款。' : '仅本机演示，不产生真实扣款。'}}</view>
+        <button wx:if="{{order.canPay}}" class="primary-btn" loading="{{busy}}" disabled="{{busy}}" bindtap="pay">{{mode === 'connected' ? '付款 ' + order.amountText : '模拟付款'}}</button>
+        <button wx:if="{{order.canConfirm}}" class="primary-btn" loading="{{busy}}" disabled="{{busy}}" bindtap="confirmReceived">确认已收到</button>
+        <button wx:if="{{order.canCancel}}" class="secondary-btn" disabled="{{busy}}" bindtap="cancelOrder">{{order.paymentStatus === 'PAID' ? '取消订单并申请退款' : '取消订单'}}</button>
+        <button wx:if="{{order.canAppeal}}" class="secondary-btn" disabled="{{busy}}" bindtap="appeal">订单申诉</button>
+      </view>
+      <view wx:if="{{mode === 'demo' && order.canDemoAdvance}}" class="card demo-controls"><view class="section-title">体验订单流转</view><view class="muted demo-hint">仅本机演示，模拟商家或骑手推进到「{{order.demoNextLabel}}」。快递估价默认中件 3 元，仅为演示价，不代表业务费率。</view><button class="secondary-btn" loading="{{busy}}" disabled="{{busy}}" bindtap="advance">模拟下一步</button></view>
+    </block>
+  </block>
+</view>

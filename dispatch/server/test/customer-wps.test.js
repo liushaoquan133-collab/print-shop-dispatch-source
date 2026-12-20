@@ -1,0 +1,5 @@
+const test=require('node:test'),assert=require('node:assert/strict');
+const {inspectWps}=require('../lib/customer-wps');
+test('unconfigured WPS never reports an estimate as verified',async()=>{const r=await inspectWps('document.docx','.docx',{worker:''});assert.equal(r.verified,false);assert.equal(r.pages,null);});
+test('only explicit WPS engine and bounded integral pages verify',async()=>{for(const output of ['{"pages":3}', '{"engine":"wps","pages":0}', '{"engine":"other","pages":3}']){const r=await inspectWps('file.pdf','.pdf',{worker:'worker',execute:async()=>({stdout:output})});assert.equal(r.verified,false);}const r=await inspectWps('file.docx','.docx',{worker:'worker',execute:async(exe,args)=>{assert.equal(args[0],'file.docx');return{stdout:'{"engine":"wps","pages":3}'};}});assert.equal(r.pages,3);assert.equal(r.verified,true);});
+test('worker errors remain manual review rather than fake pages',async()=>{const r=await inspectWps('file.pdf','.pdf',{worker:'worker',execute:async()=>{throw Error('timeout');}});assert.equal(r.verified,false);});

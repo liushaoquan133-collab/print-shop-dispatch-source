@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#18705e"><title>校印到家 · 小程序效果演示</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="customer/preview.css"><script src="customer/preview.js" defer></script>
+</head>
+<body>
+<header class="preview-header"><a href="miniapp-preview.html" class="demo-brand"><span class="demo-logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6z"/></svg></span><strong>校印到家</strong><span class="header-divider"></span><span>小程序交互演示</span></a><a class="desktop-link" href="customer.html" target="_blank" rel="noopener">查看桌面网页版 ↗</a></header>
+<main class="showcase">
+  <section class="explanation"><span class="demo-label"><i></i> 微信小程序样式预览</span><h1>寝室里的小事，<br>打开小程序就办好。</h1><p class="intro">这是客户在手机里看到的样子。<br>右侧页面可以直接点击、填写和下单。</p>
+    <nav class="scene-list" aria-label="切换小程序演示页面">
+      <button class="scene selected" data-scene="print" aria-pressed="true"><span class="scene-number">01</span><span><strong>打印送到寝室</strong><small>选地址、传文件、自动算价格</small></span><span class="scene-arrow">↗</span></button>
+      <button class="scene" data-scene="food" aria-pressed="false"><span class="scene-number">02</span><span><strong>外卖跑腿</strong><small>普通 2 元，加急另加 1 元</small></span><span class="scene-arrow">↗</span></button>
+      <button class="scene" data-scene="parcel" aria-pressed="false"><span class="scene-number">03</span><span><strong>快递代取</strong><small>先交取件码，拍照后人工核价</small></span><span class="scene-arrow">↗</span></button>
+      <div class="secondary-scenes"><button data-scene="orders" aria-pressed="false">我的订单</button><button data-scene="profile" aria-pressed="false">登录与个人中心</button></div>
+    </nav>
+    <div class="demo-footnote"><span>体验说明</span><p>这是网页里的小程序原型，尚未发布到微信。<br>文件留在本机，体验登录和模拟付款不会扣款。</p></div>
+  </section>
+  <section class="device-stage" aria-label="可操作的小程序预览"><div class="device-caption"><span class="live-dot"></span>可直接操作<span class="device-size">390 × 844</span></div><div class="phone-frame"><div class="phone-status" aria-hidden="true"><strong>9:41</strong><div class="dynamic-island"></div><div class="status-icons"><svg viewBox="0 0 18 14"><path d="M1 13V10h2v3H1zm4 0V7h2v6H5zm4 0V4h2v9H9zm4 0V1h2v12h-2z" fill="currentColor"/></svg><svg viewBox="0 0 19 14"><path d="M2 4a11 11 0 0115 0M5 7a7 7 0 019 0M8 10a2 2 0 013 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="battery"></span></div></div><iframe id="miniapp-frame" src="customer.html?miniapp=1" title="校印到家小程序交互预览"></iframe></div><p class="device-hint">滚动手机内的页面，体验完整下单流程</p></section>
+  <aside class="side-note"><span class="note-dot"></span><strong id="scene-title">首页 · 打印下单</strong><p id="scene-description">先填写寝室地址，再上传文件。奇数尾页按单面价计算，优惠按整单实际张数生效。</p><div class="small-rule"></div><span class="future-label">正式小程序</span><p>微信登录<br>微信支付<br>连接老板后台</p><p class="future-note">当前为效果与交互演示</p></aside>
+</main>
+<footer class="showcase-footer"><span>校印到家 · 客户端原型</span><span>界面与流程演示，可继续调整</span></footer>
+</body>
+</html>

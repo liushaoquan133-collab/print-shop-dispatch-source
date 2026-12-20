@@ -1,0 +1,83 @@
+
+<view class="profile">
+  <view class="card user-card">
+    <view class="avatar">🛵</view>
+    <view class="info">
+      <view class="name">{{user.name || '骑手'}}</view>
+      <view class="account">账号：{{user.username || '-'}}</view>
+    </view>
+  </view>
+
+  <view class="card stats-grid">
+    <view class="stat"><view class="num">{{stats.todayDelivered || 0}}</view><view class="label">今日完成</view></view>
+    <view class="stat"><view class="num">{{stats.ongoing || 0}}</view><view class="label">进行中</view></view>
+    <view class="stat"><view class="num">{{stats.totalDelivered || 0}}</view><view class="label">累计完成</view></view>
+    <view class="stat"><view class="num">¥{{stats.todayEarn || 0}}</view><view class="label">每日跑腿费</view></view>
+    <view class="stat"><view class="num penalty-num">¥{{stats.totalPenalty || 0}}</view><view class="label">超时扣款</view></view>
+  </view>
+
+  <view class="card wallet-card" bindtap="openWallet">
+    <view class="wallet-icon">¥</view>
+    <view class="wallet-info">
+      <view class="wallet-title">零钱</view>
+      <view class="wallet-sub">可提现 ¥{{stats.availableBalance || 0}} · 审核中 ¥{{stats.pendingWithdrawal || 0}}</view>
+    </view>
+    <view class="wallet-arrow">›</view>
+  </view>
+
+  <view class="card adv">
+    <view class="adv-head" bindtap="toggleAdvanced">
+      <text>高级设置</text>
+      <text class="adv-arrow">{{advancedOpen ? '收起' : '展开'}} ›</text>
+    </view>
+    <view wx:if="{{advancedOpen}}" class="adv-content">
+      <view class="section-title">服务器设置</view>
+      <input class="input" placeholder="https://ygkldaq.asia" value="{{apiBase}}" bindinput="onBase" />
+      <button class="btn-primary save" bindtap="saveBase">保存并重连</button>
+      <button class="btn-outline reset" bindtap="resetBase">恢复默认地址</button>
+      <view class="conn-status">连接状态：{{wsOn ? '已连接' : '未连接'}}</view>
+    </view>
+  </view>
+
+  <button class="card logout" bindtap="doLogout">退出登录</button>
+
+  <view wx:if="{{walletOpen}}" class="wallet-overlay" bindtap="closeWallet" catchtouchmove="noop">
+    <view class="wallet-dialog" catchtap="noop">
+      <view class="dialog-head">
+        <view>
+          <view class="dialog-title">我的零钱</view>
+          <view class="dialog-caption">提现申请由老板审核</view>
+        </view>
+        <button class="close-button" bindtap="closeWallet" aria-label="关闭">×</button>
+      </view>
+
+      <scroll-view class="wallet-scroll" scroll-y="true">
+        <view class="wallet-summary">
+          <view class="wallet-balance"><view class="balance-num">¥{{stats.availableBalance || 0}}</view><view class="label">当前可提现</view></view>
+          <view class="wallet-balance"><view class="balance-num pending-num">¥{{stats.pendingWithdrawal || 0}}</view><view class="label">审核中</view></view>
+        </view>
+
+        <view class="form-title">申请提现</view>
+        <input class="input" type="digit" placeholder="提现金额，最低 30 元" value="{{withdrawAmount}}" bindinput="onWithdrawAmount" />
+        <input class="input" maxlength="200" placeholder="备注（可选，如微信号）" value="{{withdrawNote}}" bindinput="onWithdrawNote" />
+        <view class="form-error" wx:if="{{withdrawError}}">{{withdrawError}}</view>
+        <button class="btn-primary withdraw-button" loading="{{withdrawSubmitting}}" disabled="{{withdrawSubmitting}}" bindtap="submitWithdrawal">
+          {{withdrawSubmitting ? '提交中' : '申请提现'}}
+        </button>
+
+        <view class="records-title">提现零钱明细</view>
+        <view class="loading" wx:if="{{walletLoading}}">加载中…</view>
+        <view class="record-empty" wx:elif="{{!withdrawals.length}}">暂无提现记录</view>
+        <view class="withdrawal-record" wx:for="{{withdrawals}}" wx:key="id">
+          <view class="record-main">
+            <view class="record-amount">¥{{item.amount}}</view>
+            <view class="record-time">申请：{{item.createdAtText}}</view>
+            <view class="record-time" wx:if="{{item.reviewedAtText}}">审核：{{item.reviewedAtText}}</view>
+            <view class="record-note">{{item.noteText}}<text wx:if="{{item.reviewNote}}"> · {{item.reviewNote}}</text></view>
+          </view>
+          <view class="record-status {{item.statusClass}}">{{item.statusText}}</view>
+        </view>
+      </scroll-view>
+    </view>
+  </view>
+</view>

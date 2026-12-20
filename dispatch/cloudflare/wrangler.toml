@@ -1,0 +1,17 @@
+name = "dispatch"
+main = "src/worker.js"
+compatibility_date = "2025-01-01"
+
+# 静态资源（管理后台 + 骑手端网页，与 API 同域）
+[assets]
+directory = "./assets"
+binding = "ASSETS"
+
+# D1 数据库（部署前先执行: npx wrangler d1 create dispatch）
+# 然后把输出的 database_id 填到下面
+[[d1_databases]]
+binding = "DB"
+database_name = "dispatch"
+database_id = "0e07a423-23a9-44a4-a087-b95a0ef544a4"
+
+# 免费版每日 10 万请求，小店足够

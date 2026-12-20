@@ -1,0 +1,45 @@
+page {
+  background: #f0f2f5;
+  font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 14px;
+  color: #333;
+}
+.card {
+  background: #fff;
+  border-radius: 12px;
+  margin: 12px;
+  padding: 14px;
+  box-shadow: 0 1px 4px rgba(0,0,0,.05);
+}
+.btn-primary {
+  background: #1677ff;
+  color: #fff;
+  border-radius: 8px;
+  font-size: 15px;
+  padding: 10px 0;
+  text-align: center;
+}
+.btn-primary::after { border: none; }
+.btn-primary.disabled { background: #a0c6ff; }
+.btn-outline {
+  background: #fff;
+  color: #1677ff;
+  border: 1px solid #1677ff;
+  border-radius: 8px;
+  font-size: 14px;
+  padding: 8px 0;
+  text-align: center;
+}
+.tag {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 10px;
+  font-size: 11px;
+}
+.tag-PENDING { background: #fff7e6; color: #d48806; }
+.tag-ACCEPTED { background: #e6f4ff; color: #1677ff; }
+.tag-DELIVERING { background: #f6ffed; color: #389e0d; }
+.tag-DELIVERED { background: #f5f5f5; color: #8c8c8c; }
+.tag-CANCELLED { background: #fff1f0; color: #cf1322; }
+.urgent { background: #ff4d4f; color: #fff; border-radius: 4px; padding: 1px 6px; font-size: 10px; }
+.empty { text-align: center; color: #999; padding: 40px 0; font-size: 13px; }

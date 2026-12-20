@@ -1,0 +1,35 @@
+
+<view class="orders">
+  <view class="tabs">
+    <view class="tab {{tab === 'active' ? 'on' : ''}}" bindtap="setTab" data-tab="active">进行中</view>
+    <view class="tab {{tab === 'done' ? 'on' : ''}}" bindtap="setTab" data-tab="done">已完成</view>
+    <view class="tab {{tab === 'all' ? 'on' : ''}}" bindtap="setTab" data-tab="all">全部</view>
+  </view>
+
+  <view wx:if="{{!list.length}}" class="empty">暂无订单</view>
+
+  <view class="card order" wx:for="{{list}}" wx:key="id">
+    <view class="order-head">
+      <text class="no">{{item.no}}</text>
+      <text class="urgent" wx:if="{{item.urgent}}">⚡加急</text>
+      <text class="tag tag-{{item.status}}">{{item.statusText}}</text>
+    </view>
+    <view class="addr">📦 {{item.fromAddr}} → {{item.toAddr}}</view>
+    <view class="note" wx:if="{{item.notes.length}}">
+      <view wx:for="{{item.notes}}" wx:for-item="note" wx:key="index">
+        <text class="note-label">{{note.label}}：</text>{{note.text}}
+      </view>
+    </view>
+    <view class="delivery-rule {{item.overdueNow ? 'overdue' : ''}}">
+      <view>⏱ {{item.deliveryStateText}}</view>
+      <view class="deadline" wx:if="{{item.dueAt}}">截止：{{item.dueAtText}}</view>
+      <view class="penalty" wx:if="{{item.activePenaltyAmount > 0}}">超时扣款：-¥{{item.activePenaltyAmount}}</view>
+    </view>
+    <view class="fee">跑腿费：<text>¥{{item.amount}}</text></view>
+
+    <view class="actions" wx:if="{{item.status === 'ACCEPTED' || item.status === 'DELIVERING'}}">
+      <button wx:if="{{item.status === 'ACCEPTED'}}" class="btn-outline" bindtap="doAction" data-id="{{item.id}}" data-action="delivering">🚚 开始配送</button>
+      <button wx:if="{{item.status === 'DELIVERING'}}" class="btn-primary" bindtap="doAction" data-id="{{item.id}}" data-action="deliver">📷 拍照并确认送达</button>
+    </view>
+  </view>
+</view>

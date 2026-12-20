@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>派单管理后台 · 老板端</title>
+<style>
+  :root { --primary:#1677ff; --ok:#52c41a; --warn:#faad14; --danger:#ff4d4f; --bg:#f0f2f5; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:"Microsoft YaHei",system-ui,sans-serif; background:var(--bg); color:#333; }
+  .hidden { display:none !important; }
+  /* 登录 */
+  #loginPage { min-height:100vh; display:flex; align-items:center; justify-content:center;
+    background:linear-gradient(135deg,#1677ff 0%,#0e4bb8 100%); }
+  .login-card { background:#fff; border-radius:12px; padding:36px 32px; width:340px; box-shadow:0 8px 30px rgba(0,0,0,.2); }
+  .login-card h1 { font-size:22px; text-align:center; margin-bottom:6px; color:#1677ff; }
+  .login-card p { text-align:center; color:#888; font-size:13px; margin-bottom:22px; }
+  .login-card input { width:100%; padding:10px 12px; border:1px solid #d9d9d9; border-radius:6px; font-size:14px; margin-bottom:12px; }
+  .login-card input:focus { outline:none; border-color:var(--primary); }
+  .login-card button { width:100%; padding:11px; background:var(--primary); color:#fff; border:none; border-radius:6px; font-size:15px; cursor:pointer; }
+  .login-card button:hover { opacity:.9; }
+  .login-error { color:var(--danger); font-size:13px; text-align:center; margin-bottom:8px; min-height:18px; }
+  /* 主布局 */
+  header { background:#fff; padding:0 24px; height:56px; display:flex; align-items:center; justify-content:space-between;
+    box-shadow:0 1px 4px rgba(0,0,0,.08); position:sticky; top:0; z-index:10; }
+  header .logo { font-size:18px; font-weight:bold; color:var(--primary); }
+  header .user { font-size:14px; color:#666; display:flex; align-items:center; gap:12px; }
+  header .user button { padding:6px 14px; border:1px solid #d9d9d9; background:#fff; border-radius:6px; cursor:pointer; font-size:13px; }
+  .container { max-width:1100px; margin:20px auto; padding:0 16px; }
+  /* 统计卡片 */
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:14px; margin-bottom:20px; }
+  .stat-card { background:#fff; border-radius:10px; padding:16px; box-shadow:0 1px 3px rgba(0,0,0,.06); }
+  .stat-card .num { font-size:26px; font-weight:bold; color:var(--primary); }
+  .stat-card .label { font-size:13px; color:#888; margin-top:4px; }
+  /* 发单 */
+  .card { background:#fff; border-radius:10px; padding:20px; box-shadow:0 1px 3px rgba(0,0,0,.06); margin-bottom:20px; }
+  .card h2 { font-size:16px; margin-bottom:14px; padding-left:10px; border-left:3px solid var(--primary); }
+  .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .form-grid input, .form-grid textarea { width:100%; padding:9px 11px; border:1px solid #d9d9d9; border-radius:6px; font-size:14px; }
+  .form-grid textarea { resize:vertical; min-height:60px; }
+  .form-full { grid-column:1 / -1; }
+  .form-grid input:focus, .form-grid textarea:focus { outline:none; border-color:var(--primary); }
+  .checkbox-row { display:flex; align-items:center; gap:8px; font-size:14px; }
+  .btn { padding:10px 22px; border:none; border-radius:6px; font-size:15px; cursor:pointer; }
+  .btn-primary { background:var(--primary); color:#fff; }
+  .btn-primary:hover { opacity:.9; }
+  .btn-sm { padding:4px 12px; font-size:12px; border-radius:4px; }
+  .btn-danger { background:#fff; color:var(--danger); border:1px solid var(--danger); }
+  .btn-warn { background:#fff; color:var(--warn); border:1px solid var(--warn); }
+  /* 筛选 */
+  .filters { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
+  .filter-btn { padding:6px 14px; border:1px solid #d9d9d9; background:#fff; border-radius:16px; cursor:pointer; font-size:13px; color:#555; }
+  .filter-btn.active { background:var(--primary); color:#fff; border-color:var(--primary); }
+  /* 表格 */
+  table { width:100%; border-collapse:collapse; background:#fff; font-size:13px; }
+  th { background:#fafafa; padding:10px 8px; text-align:left; border-bottom:1px solid #eee; white-space:nowrap; }
+  td { padding:10px 8px; border-bottom:1px solid #f5f5f5; vertical-align:top; }
+  tr:hover td { background:#fafcff; }
+  .tag { display:inline-block; padding:2px 10px; border-radius:10px; font-size:12px; white-space:nowrap; }
+  .tag-PENDING { background:#fff7e6; color:#d48806; }
+  .tag-ACCEPTED { background:#e6f4ff; color:#1677ff; }
+  .tag-DELIVERING { background:#f6ffed; color:#389e0d; }
+  .tag-DELIVERED { background:#f5f5f5; color:#8c8c8c; }
+  .tag-CANCELLED { background:#fff1f0; color:#cf1322; }
+  .tag-urgent { background:#ff4d4f; color:#fff; border-radius:4px; padding:1px 6px; font-size:11px; margin-left:4px; }
+  .empty { text-align:center; color:#999; padding:30px 0; }
+  .riders-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:12px; }
+  .rider-card { border:1px solid #eee; border-radius:8px; padding:12px; }
+  .rider-card .name { font-weight:bold; font-size:14px; }
+  .rider-card .meta { font-size:12px; color:#888; margin-top:6px; line-height:1.7; }
+  .dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:5px; }
+  .dot.on { background:var(--ok); } .dot.off { background:#bbb; }
+  .toast { position:fixed; top:70px; left:50%; transform:translateX(-50%); background:#333; color:#fff;
+    padding:10px 20px; border-radius:6px; font-size:14px; opacity:0; transition:opacity .3s; z-index:99; }
+  .toast.show { opacity:1; }
+  /* 弹窗 */
+  .modal { position:fixed; inset:0; background:rgba(0,0,0,.45); display:flex; align-items:center; justify-content:center; z-index:100; }
+  .modal-box { background:#fff; border-radius:10px; padding:22px; width:340px; max-width:90vw; }
+  .modal-box h3 { font-size:16px; margin-bottom:16px; }
+  .modal-box input { width:100%; padding:9px 11px; border:1px solid #d9d9d9; border-radius:6px; font-size:14px; margin-bottom:10px; box-sizing:border-box; }
+  .modal-box input:focus { outline:none; border-color:var(--primary); }
+  .modal-err { color:var(--danger); font-size:12px; min-height:16px; margin-bottom:6px; }
+  .modal-btns { display:flex; gap:10px; justify-content:flex-end; margin-top:8px; }
+  .modal-btns .btn { padding:7px 18px; font-size:14px; }
+  .section-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
+  .section-head h2 { margin-bottom:0; }
+  .rider-actions { display:flex; gap:6px; margin-top:10px; }
+  .photo-modal { align-items:center; }
+  .photo-view-box { width:560px; max-width:92vw; }
+  .photo-view { display:block; width:100%; max-height:70vh; object-fit:contain; background:#f5f5f5; border-radius:8px; }
+  .photo-meta { color:#888; font-size:12px; margin-top:8px; }
+  @media (max-width:640px){ .form-grid{ grid-template-columns:1fr; } table{ font-size:12px; } }
+</style>
+</head>
+<body>
+<div id="loginPage">
+  <div class="login-card">
+    <h1>📦 派单管理后台</h1>
+    <p>老板端 · 发单 / 派单管理</p>
+    <div class="login-error" id="loginError"></div>
+    <input id="loginUser" placeholder="账号（默认 admin）" value="admin">
+    <input id="loginPass" type="password" placeholder="密码（默认 123456）">
+    <button onclick="doLogin()">登 录</button>
+  </div>
+</div>
+
+<div id="mainPage" class="hidden">
+  <header>
+    <div class="logo">📦 派单管理后台</div>
+    <div class="user"><span id="userName"></span><button onclick="doLogout()">退出登录</button></div>
+  </header>
+  <div class="container">
+    <div class="stats">
+      <div class="stat-card"><div class="num" id="statPending">0</div><div class="label">待抢订单</div></div>
+      <div class="stat-card"><div class="num" id="statActive">0</div><div class="label">进行中（已接单/配送中）</div></div>
+      <div class="stat-card"><div class="num" id="statToday">0</div><div class="label">今日已送达</div></div>
+      <div class="stat-card"><div class="num" id="statRiders">0</div><div class="label">骑手数量</div></div>
+    </div>
+
+    <div class="card">
+      <h2>📝 发布新订单</h2>
+      <div class="form-grid">
+        <input id="fFrom" placeholder="取件地址（如：打印店）">
+        <input id="fTo" placeholder="送达地址（如：2号楼302）">
+        <input id="fAmount" type="number" min="1" step="0.5" value="3" placeholder="跑腿费（元）">
+        <div class="checkbox-row"><label><input type="checkbox" id="fUrgent"> ⚡ 加急单</label></div>
+        <textarea id="fNote" class="form-full" placeholder="备注（如：打印资料、取件人电话 138xxxx）"></textarea>
+        <div class="form-full"><button class="btn btn-primary" onclick="createOrder()">🚀 发布订单到接单大厅</button></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>📋 订单管理</h2>
+      <div class="filters" id="filters">
+        <button class="filter-btn active" data-s="ALL" onclick="setFilter('ALL')">全部</button>
+        <button class="filter-btn" data-s="PENDING" onclick="setFilter('PENDING')">待抢</button>
+        <button class="filter-btn" data-s="ACCEPTED" onclick="setFilter('ACCEPTED')">已接单</button>
+        <button class="filter-btn" data-s="DELIVERING" onclick="setFilter('DELIVERING')">配送中</button>
+        <button class="filter-btn" data-s="DELIVERED" onclick="setFilter('DELIVERED')">已送达</button>
+        <button class="filter-btn" data-s="CANCELLED" onclick="setFilter('CANCELLED')">已取消</button>
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>单号</th><th>取件地址</th><th>送达地址</th><th>备注</th><th>跑腿费</th><th>状态</th><th>骑手</th><th>创建时间</th><th>送达照片</th><th>操作</th></tr></thead>
+          <tbody id="orderRows"></tbody>
+        </table>
+        <div class="empty hidden" id="orderEmpty">暂无订单</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-head">
+        <h2>👥 骑手列表</h2>
+        <button class="btn btn-primary" onclick="openRiderModal('add')" style="padding:7px 16px;font-size:13px;">➕ 添加骑手</button>
+      </div>
+      <div class="riders-grid" id="ridersGrid"></div>
+    </div>
+  </div>
+</div>
+<div class="modal hidden" id="riderModal">
+  <div class="modal-box">
+    <h3 id="riderModalTitle">添加骑手</h3>
+    <input id="rmName" placeholder="骑手名字（如：派送员小王）">
+    <input id="rmUsername" placeholder="登录账号（骑手用这个登录）">
+    <input id="rmPassword" placeholder="登录密码（至少4位）">
+    <div class="modal-err" id="rmErr"></div>
+    <div class="modal-btns">
+      <button class="btn" onclick="closeRiderModal()">取消</button>
+      <button class="btn btn-primary" id="rmOk" onclick="submitRiderModal()">确定</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<div class="modal hidden photo-modal" id="photoModal">
+  <div class="modal-box photo-view-box">
+    <h3>📷 送达照片</h3>
+    <img id="photoView" class="photo-view" alt="送达照片">
+    <div class="photo-meta" id="photoMeta"></div>
+    <div class="modal-btns"><button class="btn" onclick="closePhotoModal()">关闭</button></div>
+  </div>
+</div>
+
+<script>
+const API = location.origin;
+let TOKEN = localStorage.getItem('dsp_admin_token') || '';
+let ME = null;
+let currentFilter = 'ALL';
+let ordersCache = [];
+
+async function api(path, opts = {}) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (TOKEN) headers['Authorization'] = 'Bearer ' + TOKEN;
+  const res = await fetch(API + path, { ...opts, headers });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || '请求失败(' + res.status + ')');
+  return data;
+}
+
+function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2000); }
+
+async function doLogin() {
+  const username = document.getElementById('loginUser').value.trim();
+  const password = document.getElementById('loginPass').value;
+  try {
+    const r = await api('/api/login', { method: 'POST', body: JSON.stringify({ username, password, role: 'admin' }) });
+    TOKEN = r.token; ME = r;
+    localStorage.setItem('dsp_admin_token', TOKEN);
+    document.getElementById('userName').textContent = '👑 ' + r.name;
+    document.getElementById('loginPage').classList.add('hidden');
+    document.getElementById('mainPage').classList.remove('hidden');
+    toast('登录成功，欢迎回来 ' + r.name);
+    loadAll();
+  } catch (e) { document.getElementById('loginError').textContent = e.message; }
+}
+
+function doLogout() { localStorage.removeItem('dsp_admin_token'); location.reload(); }
+
+async function createOrder() {
+  const fromAddr = document.getElementById('fFrom').value.trim();
+  const toAddr = document.getElementById('fTo').value.trim();
+  const amount = parseFloat(document.getElementById('fAmount').value);
+  if (!amount || amount <= 0) { toast('请填写跑腿费金额（骑手靠这个抢单）'); return; }
+  const urgent = document.getElementById('fUrgent').checked;
+  const note = document.getElementById('fNote').value.trim();
+  if (!fromAddr || !toAddr) { toast('请填写取件地址和送达地址'); return; }
+  try {
+    const r = await api('/api/orders', { method: 'POST', body: JSON.stringify({ fromAddr, toAddr, amount, urgent, note }) });
+    toast('✅ 已发布订单 ' + r.order.no);
+    ['fFrom','fTo','fAmount','fNote'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('fUrgent').checked = false;
+    loadAll();
+  } catch (e) { toast(e.message); }
+}
+
+function setFilter(s) {
+  currentFilter = s;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b.dataset.s === s));
+  renderOrders();
+}
+
+function statusTag(o) {
+  let html = '<span class="tag tag-' + o.status + '">' + o.statusText + '</span>';
+  if (o.urgent && o.status === 'PENDING') html += '<span class="tag-urgent">⚡加急</span>';
+  return html;
+}
+
+function renderOrders() {
+  const list = currentFilter === 'ALL' ? ordersCache : ordersCache.filter(o => o.status === currentFilter);
+  const tbody = document.getElementById('orderRows');
+  document.getElementById('orderEmpty').classList.toggle('hidden', list.length > 0);
+  tbody.innerHTML = list.map(o => {
+    let actions = '';
+    if (o.status === 'PENDING') actions = '<button class="btn btn-sm btn-danger" onclick="cancelOrder(\'' + o.id + '\')">取消</button>';
+    else if (o.status === 'CANCELLED') actions = '<button class="btn btn-sm btn-primary" onclick="republish(\'' + o.id + '\')">重新发布</button>';
+    const photo = o.hasDeliveryPhoto
+      ? '<button class="btn btn-sm" style="border:1px solid #1677ff;color:#1677ff;" onclick="viewPhoto(\'' + o.id + '\')">📷 查看</button>'
+      : (o.status === 'DELIVERED' ? '<span style="color:#faad14">未上传</span>' : '-');
+    return '<tr>' +
+      '<td>' + o.no + '</td>' +
+      '<td>' + esc(o.fromAddr) + '</td>' +
+      '<td>' + esc(o.toAddr) + '</td>' +
+      '<td>' + esc(o.note || '-') + '</td>' +
+      '<td style="color:#ff4d4f;font-weight:bold;">¥' + o.amount + '</td>' +
+      '<td>' + statusTag(o) + '</td>' +
+      '<td>' + (o.riderName ? esc(o.riderName) : '-') + '</td>' +
+      '<td>' + fmtTime(o.createdAt) + '</td>' +
+      '<td>' + photo + '</td>' +
+      '<td>' + actions + '</td>' +
+      '</tr>';
+  }).join('');
+  // 统计
+  const pending = ordersCache.filter(o => o.status === 'PENDING').length;
+  const active = ordersCache.filter(o => o.status === 'ACCEPTED' || o.status === 'DELIVERING').length;
+  const today = todayKey();
+  const done = ordersCache.filter(o => o.status === 'DELIVERED' && o.deliveredAt && o.deliveredAt.slice(0,10) === today).length;
+  document.getElementById('statPending').textContent = pending;
+  document.getElementById('statActive').textContent = active;
+  document.getElementById('statToday').textContent = done;
+}
+
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function fmtTime(t) { if (!t) return '-'; const d = new Date(t); return d.toLocaleString('zh-CN', { hour12: false }).slice(0, 16); }
+function todayKey() { return new Date().toISOString().slice(0, 10); }
+
+// ---- 骑手管理：弹窗 ----
+let rmMode = 'add';
+let rmRiderId = null;
+function openRiderModal(mode, id, name) {
+  rmMode = mode; rmRiderId = id || null;
+  document.getElementById('rmErr').textContent = '';
+  if (mode === 'add') {
+    document.getElementById('riderModalTitle').textContent = '➕ 添加骑手';
+    document.getElementById('rmName').value = '';
+    document.getElementById('rmUsername').value = '';
+    document.getElementById('rmUsername').disabled = false;
+    document.getElementById('rmUsername').placeholder = '登录账号（骑手用这个登录）';
+    document.getElementById('rmPassword').value = '';
+    document.getElementById('rmPassword').placeholder = '登录密码（至少4位）';
+  } else {
+    document.getElementById('riderModalTitle').textContent = '✏️ 编辑骑手：' + name;
+    document.getElementById('rmName').value = name;
+    document.getElementById('rmUsername').value = '';
+    document.getElementById('rmUsername').disabled = true;
+    document.getElementById('rmUsername').placeholder = '账号不可修改';
+    document.getElementById('rmPassword').value = '';
+    document.getElementById('rmPassword').placeholder = '新密码（不填则保持原密码）';
+  }
+  document.getElementById('riderModal').classList.remove('hidden');
+}
+function closeRiderModal() {
+  document.getElementById('riderModal').classList.add('hidden');
+}
+async function submitRiderModal() {
+  const name = document.getElementById('rmName').value.trim();
+  const username = document.getElementById('rmUsername').value.trim();
+  const password = document.getElementById('rmPassword').value;
+  const errEl = document.getElementById('rmErr');
+  errEl.textContent = '';
+  if (!name) { errEl.textContent = '请填写骑手名字'; return; }
+  try {
+    if (rmMode === 'add') {
+      if (!username || !password) { errEl.textContent = '请填写账号和密码'; return; }
+      const r = await api('/api/admin/riders', { method: 'POST', body: JSON.stringify({ name, username, password }) });
+      toast('✅ 已添加骑手：' + r.rider.name + '（账号 ' + r.rider.username + '）');
+    } else {
+      const body = { name };
+      if (password) body.password = password;
+      const r = await api('/api/admin/riders/' + rmRiderId, { method: 'PUT', body: JSON.stringify(body) });
+      toast('✅ 已保存骑手信息');
+    }
+    closeRiderModal();
+    loadAll();
+  } catch (e) { errEl.textContent = e.message; }
+}
+async function delRider(id, name) {
+  if (!confirm('确定删除骑手「' + name + '」吗？\n删除后该骑手将无法登录（历史订单记录保留）。')) return;
+  try {
+    await api('/api/admin/riders/' + id, { method: 'DELETE' });
+    toast('🗑️ 已删除骑手：' + name);
+    loadAll();
+  } catch (e) { toast(e.message); }
+}
+
+async function cancelOrder(id) {
+  if (!confirm('确定取消该订单吗？')) return;
+  try { await api('/api/orders/' + id + '/cancel', { method: 'POST' }); toast('已取消订单'); loadAll(); } catch (e) { toast(e.message); }
+}
+async function republish(id) {
+  try { await api('/api/orders/' + id + '/republish', { method: 'POST' }); toast('已重新发布到接单大厅'); loadAll(); } catch (e) { toast(e.message); }
+}
+
+async function viewPhoto(id) {
+  try {
+    const r = await api('/api/orders/' + id + '/delivery-photo');
+    document.getElementById('photoView').src = r.photo;
+    document.getElementById('photoMeta').textContent = r.uploadedAt ? '上传时间：' + fmtTime(r.uploadedAt) : '';
+    document.getElementById('photoModal').classList.remove('hidden');
+  } catch (e) { toast(e.message); }
+}
+function closePhotoModal() {
+  document.getElementById('photoModal').classList.add('hidden');
+  document.getElementById('photoView').removeAttribute('src');
+}
+
+async function loadAll() {
+  try {
+    const [ord, rid] = await Promise.all([api('/api/admin/orders?status=ALL'), api('/api/admin/riders')]);
+    ordersCache = ord.orders;
+    document.getElementById('statRiders').textContent = rid.riders.length;
+    renderOrders();
+    document.getElementById('ridersGrid').innerHTML = rid.riders.map(r =>
+      '<div class="rider-card"><div class="name"><span class="dot ' + (r.online ? 'on' : 'off') + '"></span>' + esc(r.name) + '</div>' +
+      '<div class="meta">账号：' + esc(r.username) + '<br>今日完成：' + r.stats.todayDelivered + ' 单<br>累计完成：' + r.stats.totalDelivered + ' 单</div>' +
+      '<div class="rider-actions">' +
+      '<button class="btn btn-sm" style="border:1px solid #d9d9d9;color:#555;" onclick="openRiderModal(\'edit\',\'' + r.id + '\',\'' + r.name + '\')">✏️ 编辑</button>' +
+      '<button class="btn btn-sm btn-danger" onclick="delRider(\'' + r.id + '\',\'' + r.name + '\')">🗑️ 删除</button>' +
+      '</div></div>'
+    ).join('') || '<div class="empty">暂无骑手，点右上角「添加骑手」</div>';
+  } catch (e) { /* 网络错误时静默，下轮轮询重试 */ }
+}
+
+// 云端版：每 10 秒自动刷新（无 WebSocket）
+setInterval(loadAll, 10000);
+
+// 自动登录（token 有效时直接进入）
+(async function init() {
+  if (TOKEN) {
+    try {
+      const r = await api('/api/admin/orders?status=ALL');
+      document.getElementById('userName').textContent = '👑 老板';
+      document.getElementById('loginPage').classList.add('hidden');
+      document.getElementById('mainPage').classList.remove('hidden');
+      loadAll();
+    } catch (e) { TOKEN = ''; localStorage.removeItem('dsp_admin_token'); }
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+{
+  "name": "print-shop-delivery-route",
+  "version": "0.1.0",
+  "private": true,
+  "description": "打印店宿舍送单路线规划：录入宿舍号、标记加急，一键生成最优派送顺序",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js",
+    "test": "node server/test/planner.test.js",
+    "build": "node scripts/rebuild.js",
+    "preview:customer": "node scripts/preview-customer.js",
+    "test:customer-miniapp": "node --test dispatch/server/test/customer-miniapp.test.js dispatch/server/test/customer-miniapp-project.test.js dispatch/server/test/customer-miniapp-upload.test.js dispatch/server/test/customer-native-integration.test.js dispatch/server/test/customer-connected-miniapp.test.js dispatch/server/test/customer-approved-native.test.js",
+    "test:customer": "node dispatch/server/test/customer-pricing.test.js && node dispatch/server/test/customer-delivery.test.js && node --test dispatch/server/test/customer-workflow.test.js dispatch/server/test/customer-preview-api.test.js dispatch/server/test/customer-sync-client.test.js dispatch/server/test/customer-preview-files.test.js",
+    "start:customer-business": "node scripts/start-customer-business.js",
+    "test:customer-real": "node --test dispatch/server/test/real-customer-api.test.js dispatch/server/test/real-customer-domain.test.js dispatch/server/test/real-customer-native-contract.test.js dispatch/server/test/customer-operator-ui.test.js",
+    "test:dispatch-regression": "python scripts/test-dispatch-regression.py",
+    "test:customer-approved": "node --test dispatch/server/test/approved-flow-domain.test.js dispatch/server/test/approved-flow-api.test.js dispatch/server/test/approved-operator-ui.test.js dispatch/server/test/customer-approved-native.test.js dispatch/server/test/customer-wps.test.js dispatch/server/test/customer-completion.test.js",
+    "build:customer": "python scripts/customer_build.py",
+    "test:customer-build": "python scripts/test_customer_build.py"
+  },
+  "engines": {
+    "node": ">=16"
+  },
+  "pkg": {
+    "assets": [
+      "public/**/*"
+    ],
+    "targets": [
+      "node18-win-x64"
+    ]
+  },
+  "license": "MIT"
+}

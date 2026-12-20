@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>骑手接单 · 派单系统</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; background:#f0f2f5; color:#333; max-width:480px; margin:0 auto; min-height:100vh; }
+  .hidden { display:none !important; }
+  /* 登录页 */
+  #loginPage { min-height:100vh; display:flex; align-items:center; justify-content:center; background:linear-gradient(180deg,#1677ff 0%,#0e4bb8 100%); padding:20px; }
+  .login-card { background:#fff; border-radius:16px; padding:36px 28px; width:100%; max-width:340px; }
+  .login-card .logo { font-size:26px; font-weight:bold; color:#1677ff; text-align:center; }
+  .login-card .sub { text-align:center; color:#999; font-size:12px; margin:6px 0 24px; }
+  .login-card input { width:100%; padding:12px 14px; border:1px solid #d9d9d9; border-radius:8px; font-size:15px; margin-bottom:12px; }
+  .login-card input:focus { outline:none; border-color:#1677ff; }
+  .login-card .err { color:#ff4d4f; font-size:12px; min-height:18px; margin-bottom:6px; text-align:center; }
+  .login-card button { width:100%; padding:12px; background:#1677ff; color:#fff; border:none; border-radius:8px; font-size:16px; cursor:pointer; }
+  .login-card button:active { opacity:.85; }
+  .login-card .tip { text-align:center; color:#bbb; font-size:11px; margin-top:14px; }
+  /* 顶栏 */
+  header { background:#1677ff; color:#fff; padding:14px 16px; display:flex; justify-content:space-between; align-items:center; position:sticky; top:0; z-index:10; }
+  header .title { font-size:17px; font-weight:bold; }
+  header .ws { font-size:11px; opacity:.9; }
+  .header-actions { display:flex; align-items:center; gap:8px; }
+  .refresh-btn { border:1px solid rgba(255,255,255,.75); border-radius:16px; background:rgba(255,255,255,.14); color:#fff; padding:5px 10px; font-size:12px; white-space:nowrap; cursor:pointer; }
+  .refresh-btn:active { background:rgba(255,255,255,.28); }
+  .refresh-btn:disabled { opacity:.7; cursor:default; }
+  /* 底部 tab */
+  nav { position:fixed; bottom:0; left:0; right:0; max-width:480px; margin:0 auto; background:#fff; display:flex; border-top:1px solid #eee; z-index:20; }
+  nav .tab { flex:1; text-align:center; padding:9px 0 12px; font-size:12px; color:#999; cursor:pointer; }
+  nav .tab.active { color:#1677ff; font-weight:bold; }
+  nav .tab .ico { font-size:19px; display:block; margin-bottom:2px; }
+  main { padding-bottom:70px; }
+  /* 卡片 */
+  .card { background:#fff; border-radius:12px; margin:10px 12px; padding:14px; box-shadow:0 1px 4px rgba(0,0,0,.05); }
+  .card .head { display:flex; align-items:center; margin-bottom:8px; }
+  .card .no { font-weight:bold; font-size:15px; flex:1; }
+  .urgent { background:#ff4d4f; color:#fff; border-radius:4px; padding:1px 6px; font-size:10px; margin-left:6px; }
+  .fee { color:#f5222d; font-weight:bold; font-size:18px; }
+  .addr-row { display:flex; align-items:flex-start; margin-bottom:5px; font-size:14px; }
+  .dot-from, .dot-to { width:10px; height:10px; border-radius:50%; margin:4px 8px 0 2px; flex-shrink:0; }
+  .dot-from { background:#52c41a; } .dot-to { background:#1677ff; }
+  .note { background:#fafafa; border-radius:6px; padding:8px 10px; font-size:12px; color:#666; margin:8px 0; }
+  .time { font-size:11px; color:#bbb; margin:6px 0 10px; }
+  .delivery-rule { background:#fff7e6; color:#ad6800; border-radius:6px; padding:8px 10px; font-size:12px; margin:8px 0; }
+  .delivery-rule .countdown { color:#1677ff; font-weight:bold; }
+  .delivery-rule.overdue, .delivery-rule .countdown.overdue { background:#fff1f0; color:#cf1322; }
+  .penalty-line { color:#cf1322; font-weight:bold; margin-top:4px; }
+  .btn { display:block; width:100%; padding:11px; border:none; border-radius:8px; font-size:15px; cursor:pointer; text-align:center; }
+  .btn:active { opacity:.85; }
+  .btn-primary { background:#1677ff; color:#fff; }
+  .btn-primary.disabled { background:#a0c6ff; }
+  .btn-outline { background:#fff; color:#1677ff; border:1px solid #1677ff; }
+  .btn-red { background:#fff; color:#ff4d4f; border:1px solid #ff4d4f; }
+  .tag { display:inline-block; padding:2px 10px; border-radius:10px; font-size:11px; }
+  .tag-PENDING { background:#fff7e6; color:#d48806; }
+  .tag-ACCEPTED { background:#e6f4ff; color:#1677ff; }
+  .tag-DELIVERING { background:#f6ffed; color:#389e0d; }
+  .tag-DELIVERED { background:#f5f5f5; color:#8c8c8c; }
+  .tag-CANCELLED { background:#fff1f0; color:#cf1322; }
+  .empty { text-align:center; color:#999; padding:40px 0; font-size:13px; }
+  .count-bar { display:flex; justify-content:space-between; align-items:center; font-size:14px; }
+  .count-bar .count { color:#1677ff; font-weight:bold; font-size:18px; }
+  .tabs { display:flex; background:#fff; padding:8px 12px; gap:8px; position:sticky; top:52px; z-index:5; }
+  .tabs .tab2 { flex:1; text-align:center; padding:8px 0; border-radius:8px; font-size:14px; color:#666; cursor:pointer; }
+  .tabs .tab2.on { background:#e6f4ff; color:#1677ff; font-weight:bold; }
+  .actions { display:flex; gap:10px; margin-top:12px; }
+  .actions .btn { flex:1; }
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:16px 4px; text-align:center; }
+  .stats .stat { flex:1; }
+  .stats .num { font-size:20px; font-weight:bold; color:#1677ff; }
+  .stats .label { font-size:12px; color:#888; margin-top:4px; }
+  .wallet-card { display:flex; align-items:center; gap:12px; background:linear-gradient(135deg,#e6f4ff,#f5f8ff); border:1px solid #b7d7ff; cursor:pointer; }
+  .wallet-icon { width:44px; height:44px; border-radius:12px; background:#1677ff; color:#fff; display:flex; align-items:center; justify-content:center; font-size:23px; }
+  .wallet-card .wallet-info { flex:1; }
+  .wallet-card .wallet-title { font-size:15px; font-weight:bold; }
+  .wallet-card .wallet-balance { color:#1677ff; font-size:23px; font-weight:bold; margin-top:3px; }
+  .wallet-card .wallet-sub { color:#888; font-size:11px; margin-top:2px; }
+  .wallet-arrow { color:#1677ff; font-size:22px; }
+  .wallet-modal { position:fixed; inset:0; background:rgba(0,0,0,.45); display:flex; align-items:flex-end; justify-content:center; z-index:60; padding:0; }
+  .wallet-box { background:#fff; width:100%; max-width:480px; max-height:86vh; overflow:auto; border-radius:16px 16px 0 0; padding:20px 16px 28px; }
+  .wallet-box h3 { font-size:18px; margin-bottom:12px; }
+  .wallet-summary { display:flex; gap:10px; margin-bottom:14px; }
+  .wallet-summary > div { flex:1; background:#f5f8ff; border-radius:8px; padding:10px; }
+  .wallet-summary .num { color:#1677ff; font-weight:bold; font-size:19px; }
+  .wallet-summary .label { color:#888; font-size:11px; margin-top:3px; }
+  .wallet-box input { width:100%; padding:10px; border:1px solid #d9d9d9; border-radius:8px; margin-bottom:8px; font-size:14px; }
+  .wallet-err { color:#ff4d4f; font-size:12px; min-height:18px; margin-bottom:5px; }
+  .withdrawal-list { border-top:1px solid #eee; margin-top:16px; }
+  .withdrawal-item { display:flex; gap:8px; padding:11px 0; border-bottom:1px solid #f0f0f0; font-size:12px; }
+  .withdrawal-item .main { flex:1; }
+  .withdrawal-item .amount { font-size:16px; font-weight:bold; color:#1677ff; }
+  .withdrawal-item .time, .withdrawal-item .note { color:#999; margin-top:3px; }
+  .withdrawal-status.pending { color:#d48806; font-weight:bold; }
+  .withdrawal-status.approved { color:#389e0d; font-weight:bold; }
+  .withdrawal-status.rejected { color:#cf1322; font-weight:bold; }
+  .user-card { display:flex; align-items:center; gap:14px; }
+  .avatar { width:52px; height:52px; border-radius:50%; background:#e6f4ff; font-size:26px; display:flex; align-items:center; justify-content:center; }
+  .name { font-size:18px; font-weight:bold; }
+  .account { font-size:12px; color:#999; margin-top:4px; }
+  .link-tip { font-size:12px; color:#999; text-align:center; margin:14px 0; }
+  .photo-modal { position:fixed; inset:0; background:rgba(0,0,0,.5); display:flex; align-items:center; justify-content:center; z-index:50; padding:20px; }
+  .photo-box { background:#fff; border-radius:12px; padding:18px; width:100%; max-width:360px; }
+  .photo-box h3 { font-size:16px; margin-bottom:10px; }
+  .photo-box .tip { color:#888; font-size:12px; margin-bottom:10px; }
+  .photo-box input[type=file] { width:100%; margin:8px 0 10px; font-size:13px; }
+  .photo-preview { display:block; width:100%; max-height:260px; object-fit:contain; border-radius:8px; background:#f5f5f5; margin:8px 0 12px; }
+  .photo-err { color:#ff4d4f; font-size:12px; min-height:18px; margin-bottom:4px; }
+  .photo-btns { display:flex; gap:10px; }
+  .photo-btns .btn { flex:1; }
+</style>
+</head>
+<body>
+
+<!-- 登录 -->
+<div id="loginPage">
+  <div class="login-card">
+    <div class="logo">🛵 骑手接单</div>
+    <div class="sub">派单系统 · 骑手端</div>
+    <div class="err" id="loginErr"></div>
+    <input id="loginUser" placeholder="账号（如 rider1）">
+    <input id="loginPass" type="password" placeholder="密码">
+    <button id="loginBtn" onclick="doLogin()">登 录</button>
+    <div class="tip">没有账号？找老板要一个</div>
+  </div>
+</div>
+
+<!-- 主界面 -->
+<div id="mainPage" class="hidden">
+  <header>
+    <div class="title">🛵 骑手接单</div>
+    <div class="header-actions">
+      <div class="ws" id="wsStatus">连接中…</div>
+      <button class="refresh-btn" id="refreshBtn" type="button" onclick="refreshCurrent(true)">↻ 刷新</button>
+    </div>
+  </header>
+
+  <main id="content"></main>
+
+  <nav>
+    <div class="tab active" data-t="hall" onclick="switchTab('hall')"><span class="ico">📋</span>接单大厅</div>
+    <div class="tab" data-t="orders" onclick="switchTab('orders')"><span class="ico">📦</span>我的订单</div>
+    <div id="reviewNav" class="tab hidden" data-t="review" onclick="switchTab('review')"><span class="ico">✓</span>审核</div>
+    <div class="tab" data-t="me" onclick="switchTab('me')"><span class="ico">👤</span>我的</div>
+  </nav>
+</div>
+
+<div class="photo-modal hidden" id="photoModal">
+  <div class="photo-box">
+    <h3 id="photoModalTitle">📷 上传送达照片</h3>
+    <div class="tip" id="photoModalTip">请拍下文件或包裹放在收件处的照片，上传后才能确认送达。</div>
+    <input id="photoInput" type="file" accept="image/*" capture="environment" onchange="onPhotoSelected(event)">
+    <img id="photoPreview" class="photo-preview hidden" alt="送达照片预览">
+    <div class="photo-err" id="photoErr"></div>
+    <div class="photo-btns">
+      <button class="btn btn-outline" onclick="closePhotoModal()">取消</button>
+      <button class="btn btn-primary disabled" id="photoSubmitBtn" onclick="submitDeliveryPhoto()" disabled>上传并确认送达</button>
+    </div>
+  </div>
+</div>
+
+<div class="wallet-modal hidden" id="walletModal">
+  <div class="wallet-box">
+    <h3>💰 我的零钱</h3>
+    <div class="wallet-summary">
+      <div><div class="num" id="walletAvailable">¥0</div><div class="label">当前可提现</div></div>
+      <div><div class="num" id="walletPending">¥0</div><div class="label">审核中</div></div>
+    </div>
+    <input id="withdrawAmount" type="number" min="30" step="0.01" placeholder="提现金额，最低 30 元">
+    <input id="withdrawNote" maxlength="200" placeholder="备注（可选，如微信号）">
+    <div class="wallet-err" id="withdrawErr"></div>
+    <div class="actions"><button class="btn btn-outline" onclick="closeWalletModal()">关闭</button><button class="btn btn-primary" onclick="submitWithdrawalRequest()">申请提现</button></div>
+    <div class="withdrawal-list" id="withdrawalList"></div>
+  </div>
+</div>
+
+<script>
+const API = location.origin;
+let TOKEN = localStorage.getItem('dsp_rider_token') || '';
+let ME = JSON.parse(localStorage.getItem('dsp_rider_user') || 'null') || {};
+let currentTab = 'hall';
+let hallOrders = [];
+let hallAccepting = false;
+function canGrabOrders() { return hallAccepting && window.riderNativeCanGrab !== false && window.riderWebCanGrab !== false; }
+let myOrders = [];
+let orderTab = 'active';
+let grabbing = {};
+let ws = null;
+let proof = { id: null, data: null };
+let refreshing = false;
+
+async function api(path, opts = {}) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (TOKEN) headers['Authorization'] = 'Bearer ' + TOKEN;
+  const res = await fetch(API + path, { cache: 'no-store', ...opts, headers });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(data.error || '请求失败(' + res.status + ')'), {status:res.status});
+  return data;
+}
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function orderNoteHtml(o) {
+  const lines = [];
+  if (o.note) lines.push('公共备注：' + o.note);
+  if (Array.isArray(o.batchNotes)) o.batchNotes.forEach((n, i) => lines.push('备注' + (i + 1) + '：' + n));
+  return lines.length ? '<div class="note">📝 ' + lines.map(esc).join('<br>') + '</div>' : '';
+}
+function fmtTime(t) { if (!t) return ''; const d = new Date(t); const p = n => (n < 10 ? '0' + n : n); return p(d.getHours()) + ':' + p(d.getMinutes()); }
+
+async function doLogin() {
+  const username = document.getElementById('loginUser').value.trim();
+  const password = document.getElementById('loginPass').value;
+  const errEl = document.getElementById('loginErr');
+  errEl.textContent = '';
+  if (!username || !password) { errEl.textContent = '请输入账号和密码'; return; }
+  const btn = document.getElementById('loginBtn');
+  btn.textContent = '登录中…'; btn.disabled = true;
+  try {
+    const r = await api('/api/login', { method: 'POST', body: JSON.stringify({ username, password, role: 'rider' }) });
+    TOKEN = r.token; ME = { id: r.id, name: r.name, username };
+    localStorage.setItem('dsp_rider_token', TOKEN);
+    localStorage.setItem('dsp_rider_user', JSON.stringify(ME));
+    document.getElementById('loginPage').classList.add('hidden');
+    document.getElementById('mainPage').classList.remove('hidden');
+    connectWs();
+    loadReviewPermission();
+    switchTab('hall');
+    loadHall();
+  } catch (e) { errEl.textContent = e.message; }
+  btn.textContent = '登 录'; btn.disabled = false;
+}
+function logout() {
+  TOKEN = ''; localStorage.removeItem('dsp_rider_token'); localStorage.removeItem('dsp_rider_user');
+  if (ws) { try { ws.close(); } catch (e) {} }
+  location.reload();
+}
+
+// ---- WebSocket 实时推单 ----
+function connectWs() {
+  if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
+  try {
+    const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+    const socket = new WebSocket(proto + '://' + location.host + '/ws');
+    ws = socket;
+    socket.onopen = () => setWs('实时推送已连接 ✅');
+    socket.onmessage = e => {
+      try {
+        const m = JSON.parse(e.data);
+        if (m.type === 'order:new' || m.type === 'order:grabbed' || m.type === 'order:updated' || m.type === 'customer:updated') {
+          loadHall(); loadMyOrders(); if (currentTab === 'me') renderMe();
+        }
+        if (m.type === 'review-permission:updated' || m.type === 'review:permission' || m.type === 'reviewer:updated' || m.type === 'permission:changed' || m.type === 'customer:updated') { loadReviewPermission(); if(currentTab === 'review')loadReviews(); }
+        if ((m.type === 'finance:updated' || m.type === 'withdrawal:reviewed') && m.riderId === ME.id && currentTab === 'me') renderMe();
+      } catch (err) {}
+    };
+    socket.onclose = () => {
+      if (ws !== socket) return;
+      ws = null;
+      setWs('连接断开，自动重连…');
+      setTimeout(connectWs, 3000);
+    };
+    socket.onerror = () => setWs('连接异常，自动重连…');
+  } catch (e) { setWs('实时推送不可用'); }
+}
+function setWs(t) { const el = document.getElementById('wsStatus'); if (el) el.textContent = t; }
+
+// ---- 页面切换 ----
+function switchTab(t) {
+  currentTab = t;
+  document.querySelectorAll('nav .tab').forEach(x => x.classList.toggle('active', x.dataset.t === t));
+  if (t === 'hall') { renderHall(); loadHall(); }
+  else if (t === 'orders') { loadMyOrders(); }
+  else if (t === 'review') { loadReviews(); }
+  else renderMe();
+}
+
+async function refreshCurrent(showState) {
+  if (!TOKEN || refreshing) return;
+  refreshing = true;
+  const btn = document.getElementById('refreshBtn');
+  if (showState && btn) { btn.disabled = true; btn.textContent = '刷新中…'; }
+  let ok = false;
+  if (currentTab === 'hall') ok = await loadHall(showState);
+  else if (currentTab === 'orders') ok = await loadMyOrders(showState);
+  else if(currentTab === 'review')ok = await loadReviews();
+  else { await renderMe(); ok = true; }
+  refreshing = false;
+  if (showState && btn) {
+    btn.textContent = ok ? '已刷新 ✓' : '刷新失败';
+    setTimeout(() => { btn.disabled = false; btn.textContent = '↻ 刷新'; }, 1200);
+  }
+}
+
+// ---- 接单大厅 ----
+async function loadHall(reportError = false) {
+  try {
+    const r = await api('/api/hall');
+    hallAccepting = r.acceptingOrders === true;
+    hallOrders = r.orders.map(o => ({ ...o, t: fmtTime(o.createdAt) }));
+    if (currentTab === 'hall') renderHall();
+    return true;
+  } catch (e) {
+    if (reportError) setWs('刷新失败，请检查网络');
+    return false;
+  }
+}
+function renderHall() {
+  const html = '<div class="card count-bar"><span>🕐 当前待抢订单</span><span class="count">' + hallOrders.length + ' 单</span></div>' +
+    (hallOrders.length === 0 ? '<div class="empty">暂无待抢订单<br>下拉看看？或等老板发新单</div>' : '') +
+    hallOrders.map(o => '<div class="card">' +
+      '<div class="head"><span class="no">' + esc(o.no) + '</span>' + (o.urgent ? '<span class="urgent">⚡加急</span>' : '') + '<span class="fee">¥' + o.amount + '</span></div>' +
+      '<div class="addr-row"><span class="dot-from"></span>' + esc(o.fromAddr) + '</div>' +
+      '<div class="addr-row"><span class="dot-to"></span>' + esc(o.toAddr) + '</div>' +
+      orderNoteHtml(o) +
+      '<div class="delivery-rule">⏱ 抢单后 ' + o.deliveryMinutes + ' 分钟内送达 · 超时扣 ¥' + o.penaltyAmount + '</div>' +
+      '<div class="time">' + o.t + '</div>' +
+      '<button class="btn btn-primary ' + (!canGrabOrders() || grabbing[o.id] ? 'disabled' : '') + '" ' + (!canGrabOrders() || grabbing[o.id] ? 'disabled ' : '') + 'onclick="grab(\'' + o.id + '\')">' + (!canGrabOrders() ? '开始接单后可抢单' : grabbing[o.id] ? '抢单中…' : '🚀 抢单') + '</button>' +
+      '</div>').join('');
+  document.getElementById('content').innerHTML = html;
+  if (window.renderWebDuty) window.renderWebDuty();
+}
+async function grab(id) {
+  if (!canGrabOrders()) { alert('请先开始接单，等待后台同步成功后再抢单'); return; }
+  if (grabbing[id]) return;
+  grabbing[id] = true; renderHall();
+  try {
+    await api('/api/orders/' + id + '/grab', { method: 'POST' });
+    alert('🎉 抢单成功！去「我的订单」开始配送吧');
+    loadHall(); loadMyOrders();
+  } catch (e) {
+    alert(e.message); loadHall();
+  }
+  grabbing[id] = false;
+}
+
+const cancellationNotices = new Set();
+const riderPageOpenedAt = Date.now();
+function notifyCancelledOrders(previous,next) {
+  for(const order of next || []) {
+    if(order.status!=='CANCELLED' || !order.customerOrderId || cancellationNotices.has(order.id))continue;
+    const old=(previous || []).find(o=>o.id===order.id);
+    if(!(old && old.status!=='CANCELLED') && !(Date.parse(order.cancelledAt)>=riderPageOpenedAt))continue;
+    cancellationNotices.add(order.id);
+    if(proof.id===order.id)closePhotoModal();
+    alert('客户订单 '+order.no+' 已取消，请停止继续取件或配送。'+(order.handoffRequired || order.customerHandoffRequired?'已取物品需联系老板处理交接。':''));
+  }
+}
+
+// ---- 我的订单 ----
+async function loadMyOrders(reportError = false) {
+  try {
+    const r = await api('/api/my-orders');
+    notifyCancelledOrders(myOrders,r.orders);
+    myOrders = r.orders;
+    if (currentTab === 'orders') renderOrders();
+    return true;
+  } catch (e) {
+    if (reportError) setWs('刷新失败，请检查网络');
+    return false;
+  }
+}
+function setOrderTab(t) { orderTab = t; renderOrders(); }
+function renderOrders() {
+  let list = myOrders;
+  if (orderTab === 'active') list = myOrders.filter(o => o.status === 'ACCEPTED' || o.status === 'DELIVERING');
+  if (orderTab === 'done') list = myOrders.filter(o => o.status === 'DELIVERED' || o.status === 'CANCELLED');
+  let actions = '';
+  const html =
+    '<div class="tabs">' +
+    '<div class="tab2 ' + (orderTab === 'active' ? 'on' : '') + '" onclick="setOrderTab(\'active\')">进行中</div>' +
+    '<div class="tab2 ' + (orderTab === 'done' ? 'on' : '') + '" onclick="setOrderTab(\'done\')">已完成</div>' +
+    '<div class="tab2 ' + (orderTab === 'all' ? 'on' : '') + '" onclick="setOrderTab(\'all\')">全部</div></div>' +
+    (list.length === 0 ? '<div class="empty">暂无订单</div>' : '') +
+    list.map(o => {
+      let btns = '';
+      if (o.customerOrderId) btns = customerOrderControls(o);
+      else if (o.status === 'ACCEPTED') btns = '<button class="btn btn-outline" onclick="act(\'' + o.id + '\',\'delivering\')">🚚 开始配送</button>';
+      else if (o.status === 'DELIVERING') btns = '<button class="btn btn-primary" onclick="act(\'' + o.id + '\',\'deliver\')">📷 拍照并确认送达</button>';
+      return '<div class="card"><div class="head"><span class="no">' + esc(o.no) + '</span><span class="tag tag-' + o.status + '">' + o.statusText + '</span></div>' +
+        '<div class="addr-row" style="margin-bottom:6px">📦 ' + esc(o.fromAddr) + ' → ' + esc(o.toAddr) + '</div>' +
+        orderNoteHtml(o) +
+        deliveryInfo(o) +
+        '<div class="note" style="color:#f5222d;font-weight:bold">跑腿费：¥' + o.amount + '</div>' +
+        (btns ? '<div class="actions">' + btns + '</div>' : '') + (o.customerOrderId ? '<button type="button" class="btn btn-outline" style="margin-top:10px" onclick="showCustomerOrder(\'' + o.id + '\')">查看客户取件信息与照片</button><div id="customer-detail-' + o.id + '"></div>' : '') + '</div>';
+    }).join('');
+  document.getElementById('content').innerHTML = html;
+  updateRiderCountdowns();
+}
+
+// Linked customer orders use server-provided permitted actions; legacy delivery orders retain their original controls.
+function customerOrderControls(o) {
+  const state = o.customerWorkflowStatus;
+  if((o.status === 'CANCELLED' || state === 'CANCELLED') && o.handoff && o.handoff.status === 'RESOLVED')return '<div class="delivery-rule">客户订单已取消 · 物品交接已完成</div><div class="note">'+esc(o.handoff.result)+'</div>';
+  if(o.status === 'CANCELLED' || state === 'CANCELLED')return '<div class="delivery-rule">客户订单已取消</div>'+ (o.handoffRequired || o.customerHandoffRequired ? '<div class="note">已取或已打印物品需联系老板处理交接，请勿继续配送。</div>' : '<div class="note">请停止继续取件或配送。</div>');
+  if(o.customerService === 'food' && state === 'DELIVERED')return '<div class="delivery-rule">外卖已送达 · 订单已完成</div>';
+  let text = '<div class="delivery-rule">' + esc(o.customerStatusLabel || state || '客户订单') + '</div>';
+  if(state === 'PICKUP_RETAKE' && o.customerPickupReview)text += '<div class="note">补拍原因：'+esc(o.customerPickupReview.reason)+'</div>';
+  if (state === 'RECEIVED') return text + '<div class="note">客户已确认收到</div>';
+  const known = { depart: '出发前往快递站', pickup: o.customerService === 'parcel' ? '拍摄取件照片' : '已取餐，开始配送', start_delivery: '开始配送', delivering: o.customerService === 'food' ? '已取餐，开始配送' : '开始配送', deliver: '拍照并确认送达' };
+  return text + (o.customerActions || []).filter(x => known[x.action]).map(x => '<button type="button" class="btn btn-primary" onclick="customerAct(\'' + encodeURIComponent(o.id) + '\',\'' + x.action + '\')">' + esc(x.label || known[x.action]) + '</button>').join('');
+}
+async function customerAct(id, action) {
+  id = decodeURIComponent(id);
+  if (action === 'pickup') {
+    const order = myOrders.find(o => o.id === id);
+    if (order && order.customerService === 'parcel') { openPhotoModal(id, 'pickup'); return; }
+    action = 'delivering';
+  }
+  if (action === 'start_delivery') action = 'delivering';
+  if (action === 'delivering' || action === 'deliver') { await act(id, action); return; }
+  if (action !== 'depart') return;
+  try {
+    await api('/api/rider/customer-orders/' + encodeURIComponent(id) + '/actions', { method: 'POST', body: JSON.stringify({action}) });
+    await loadMyOrders();
+  } catch (e) { alert(e.message); }
+}
+let customerDetailSeq = 0;
+const customerPhotoUrls = [];
+function releaseCustomerPhotos() { customerPhotoUrls.splice(0).forEach(url => URL.revokeObjectURL(url)); }
+async function showCustomerOrder(id) {
+  const host = document.getElementById('customer-detail-' + id);
+  if (!host) return;
+  const requestSeq = ++customerDetailSeq;
+  host.textContent = '正在加载客户订单…';
+  try {
+    const result = await api('/api/rider/customer-orders/' + encodeURIComponent(id));
+    if (requestSeq !== customerDetailSeq || !host.isConnected) return;
+    const o = result.order, a = o.address || {};
+    host.innerHTML = '<div class="delivery-rule" style="padding:12px;background:#f5f8ff;border-radius:8px;margin-top:10px"><strong>' + esc(o.progress && o.progress.label || o.workflowStatus) + '</strong><p>取件位置：' + esc(o.pickup || '打印店') + '</p><p>取件信息：' + esc(o.code || '按老板安排取件') + '</p><p>收件人：' + esc(a.name) + ' · ' + esc(a.phone) + '</p><p>寝室：' + esc([a.area,a.building,a.room].filter(Boolean).join(' · ')) + '</p><p>备注：' + esc(o.note || '无') + '</p><p>' + (o.workflowStatus === 'RECEIVED' ? '客户已确认收到' : o.service === 'food' ? '外卖送达即完成，客户有问题可提交申诉' : '骑手送达与客户确认收货分别记录') + '</p><div class="customer-photos"></div></div>';
+    releaseCustomerPhotos();
+    for (const kind of ['pickup','delivery']) {
+      if (!o.photos || !o.photos[kind]) continue;
+      const res = await fetch('/api/rider/customer-orders/' + encodeURIComponent(id) + '/photos/' + kind, {cache:'no-store', headers:{Authorization:'Bearer ' + TOKEN}});
+      if (!res.ok) continue;
+      const url = URL.createObjectURL(await res.blob());
+      if (requestSeq !== customerDetailSeq || !host.isConnected) { URL.revokeObjectURL(url); continue; }
+      customerPhotoUrls.push(url);
+      const figure = document.createElement('figure'), img = document.createElement('img'), caption = document.createElement('figcaption');
+      figure.style.margin = '12px 0';img.src = url;img.alt = kind === 'pickup' ? '快递取件照片' : '送达放置照片';img.style.cssText = 'display:block;width:100%;max-height:230px;object-fit:contain;border-radius:8px';caption.textContent = img.alt;figure.appendChild(img);figure.appendChild(caption);host.querySelector('.customer-photos').appendChild(figure);
+    }
+  } catch (e) { if (requestSeq === customerDetailSeq && host.isConnected) host.textContent = e.message; }
+}
+window.addEventListener('beforeunload', releaseCustomerPhotos);
+
+function deliveryInfo(o) {
+  if (o.status === 'CANCELLED') return '<div class="delivery-rule">订单已取消</div>';
+  if (!o.dueAt) return '<div class="delivery-rule">⏱ 配送时限：抢单后 ' + o.deliveryMinutes + ' 分钟 · 超时扣 ¥' + o.penaltyAmount + '</div>';
+  let text = '';
+  if (o.status === 'DELIVERED') text = o.isOverdue ? '已超时送达' : '已按时送达';
+  else if (o.status === 'CANCELLED') text = '订单已取消';
+  else text = '<span class="countdown' + (o.isOverdue ? ' overdue' : '') + '" data-due="' + o.dueAt + '"></span>';
+  return '<div class="delivery-rule' + (o.isOverdue ? ' overdue' : '') + '">⏱ ' + text + '<br>截止：' + fmtDateTime(o.dueAt) +
+    (o.activePenaltyAmount > 0 ? '<div class="penalty-line">超时扣款：-¥' + o.activePenaltyAmount + '</div>' : '') + '</div>';
+}
+
+function fmtDateTime(t) {
+  const d = new Date(t), p = n => (n < 10 ? '0' + n : n);
+  return p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+function updateRiderCountdowns() {
+  document.querySelectorAll('.countdown[data-due]').forEach(el => {
+    const seconds = Math.floor((Date.parse(el.dataset.due) - Date.now()) / 1000);
+    const abs = Math.abs(seconds), m = Math.floor(abs / 60), s = abs % 60;
+    const duration = (m > 0 ? m + '分' : '') + s + '秒';
+    el.textContent = seconds > 0 ? '剩余 ' + duration : '已超时 ' + duration;
+    if (seconds <= 0) el.classList.add('overdue');
+  });
+}
+async function act(id, action) {
+  if (action === 'deliver') { openPhotoModal(id); return; }
+  try {
+    await api('/api/orders/' + id + '/' + action, { method: 'POST' });
+    alert(action === 'delivering' ? '已开始配送' : '🎉 已确认送达！');
+    loadMyOrders();
+  } catch (e) { alert(e.message); }
+}
+
+function openPhotoModal(id, action = 'deliver') {
+  proof = { id, data: null, action };
+  document.getElementById('photoModalTitle').textContent = action === 'pickup' ? '上传快递取件照片' : '上传送达照片';
+  document.getElementById('photoModalTip').textContent = action === 'pickup' ? '拍下取到的快递，提交后等待审核员或老板审核大小与报价。' : '请拍下物品放在收件处的照片，提交后客户可查看送达记录。';
+  document.getElementById('photoSubmitBtn').textContent = action === 'pickup' ? '上传取件照片' : '上传并确认送达';
+  document.getElementById('photoPreview').alt = action === 'pickup' ? '快递取件照片预览' : '送达照片预览';
+  document.getElementById('photoInput').value = '';
+  document.getElementById('photoPreview').classList.add('hidden');
+  document.getElementById('photoErr').textContent = '';
+  const btn = document.getElementById('photoSubmitBtn');
+  btn.disabled = true; btn.classList.add('disabled');
+  document.getElementById('photoModal').classList.remove('hidden');
+  document.getElementById('photoInput').click();
+}
+function closePhotoModal() {
+  document.getElementById('photoModal').classList.add('hidden');
+  proof = { id: null, data: null };
+}
+function onPhotoSelected(event) {
+  const file = event.target.files && event.target.files[0];
+  const err = document.getElementById('photoErr');
+  err.textContent = '';
+  if (!file || !proof.id || proof.submitting) return;
+  const target=proof,selection={};target.selection=selection;target.data=null;
+  const active=()=>proof===target&&target.selection===selection;
+  document.getElementById('photoPreview').classList.add('hidden');
+  const submitButton=document.getElementById('photoSubmitBtn');submitButton.disabled=true;submitButton.classList.add('disabled');
+  if (!file.type.startsWith('image/')) { err.textContent = '请选择图片文件'; return; }
+  if (file.size > 12 * 1024 * 1024) { err.textContent = '原照片不能超过 12MB'; return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    if(!active())return;
+    const img = new Image();
+    img.onload = () => {
+      if(!active())return;
+      const max = 1600, scale = Math.min(1, max / Math.max(img.width, img.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(img.width * scale));
+      canvas.height = Math.max(1, Math.round(img.height * scale));
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob(blob => {
+        if(!active())return;
+        if (!blob || blob.size > 5 * 1024 * 1024) { err.textContent = '压缩后照片仍超过 5MB，请重新拍摄'; return; }
+        const out = new FileReader();
+        out.onload = () => {
+          if(!active())return;
+          proof.data = out.result;
+          const preview = document.getElementById('photoPreview');
+          preview.src = proof.data; preview.classList.remove('hidden');
+          const btn = document.getElementById('photoSubmitBtn');
+          btn.disabled = false; btn.classList.remove('disabled');
+        };
+        out.onerror=()=>{if(active())err.textContent='照片读取失败，请重试';};
+        out.readAsDataURL(blob);
+      }, 'image/jpeg', 0.82);
+    };
+    img.onerror = () => { if(active())err.textContent = '照片读取失败，请重试'; };
+    reader.onerror=()=>{if(active())err.textContent='照片读取失败，请重试';};
+    img.src = reader.result;
+  };
+  reader.onerror=()=>{if(active())err.textContent='照片读取失败，请重试';};
+  reader.readAsDataURL(file);
+}
+async function submitDeliveryPhoto() {
+  if (!proof.id || !proof.data) { document.getElementById('photoErr').textContent = '请先选择照片'; return; }
+  if(proof.submitting)return;
+  const target=proof;target.submitting=true;
+  const btn = document.getElementById('photoSubmitBtn');
+  btn.disabled = true; btn.textContent = '上传中…';
+  try {
+    const pickup = target.action === 'pickup';
+    await api(pickup ? '/api/rider/customer-orders/' + encodeURIComponent(target.id) + '/actions' : '/api/orders/' + target.id + '/deliver', { method: 'POST', body: JSON.stringify(pickup ? { action: 'pickup', photo: target.data } : { photo: target.data }) });
+    if(proof!==target)return;
+    closePhotoModal();
+    alert(pickup ? '取件照片已上传，等待审核员或老板审核报价。' : '照片已上传，订单已送达。');
+    loadMyOrders();
+  } catch (e) {
+    if(proof!==target)return;
+    target.submitting=false;
+    document.getElementById('photoErr').textContent = e.message;
+    btn.disabled = false; btn.textContent = target.action === 'pickup' ? '上传取件照片' : '上传并确认送达';
+  }
+}
+
+// ---- 我的 ----
+async function renderMe() {
+  let stats = { todayDelivered: 0, totalDelivered: 0, ongoing: 0, totalEarn: 0, totalPenalty: 0, netEarn: 0, pendingWithdrawal: 0, availableBalance: 0 };
+  let withdrawals = [];
+  try {
+    const [r, w] = await Promise.all([api('/api/rider/stats'), api('/api/rider/withdrawals')]);
+    stats = r.stats;
+    withdrawals = w.records || [];
+  } catch (e) {}
+  document.getElementById('content').innerHTML =
+    '<div class="card user-card"><div class="avatar">🛵</div><div class="info"><div class="name">' + esc(ME.name || '骑手') + '</div><div class="account">账号：' + esc(ME.username || '-') + '</div></div></div>' +
+    '<div class="card stats">' +
+    '<div class="stat"><div class="num">' + stats.todayDelivered + '</div><div class="label">今日完成</div></div>' +
+    '<div class="stat"><div class="num">' + stats.ongoing + '</div><div class="label">进行中</div></div>' +
+    '<div class="stat"><div class="num">' + stats.totalDelivered + '</div><div class="label">累计完成</div></div>' +
+    '<div class="stat"><div class="num">¥' + (stats.todayEarn || 0) + '</div><div class="label">每日跑腿费</div></div>' +
+    '<div class="stat"><div class="num" style="color:#cf1322">-¥' + stats.totalPenalty + '</div><div class="label">超时扣款</div></div>' +
+    '</div>' +
+    '<div class="card wallet-card" onclick="openWalletModal()"><div class="wallet-icon">💰</div><div class="wallet-info"><div class="wallet-title">零钱</div><div class="wallet-sub">查看当前可提现、提现零钱明细和申请</div></div><div class="wallet-arrow">›</div></div>' +
+    '<div class="card"><button class="btn btn-red" onclick="logout()">退出登录</button></div>' +
+    '<div class="link-tip">服务器：' + esc(location.host) + '</div>';
+  window.riderWalletStats = stats;
+  window.riderWithdrawals = withdrawals;
+}
+
+function withdrawalStatusText(status) {
+  if (status === 'PENDING') return '<span class="withdrawal-status pending">待审核</span>';
+  if (status === 'REJECTED') return '<span class="withdrawal-status rejected">不通过</span>';
+  return '<span class="withdrawal-status approved">已通过</span>';
+}
+function renderWithdrawalList(records) {
+  const box = document.getElementById('withdrawalList');
+  if (!records.length) { box.innerHTML = '<div class="empty" style="padding:22px 0;">暂无提现记录</div>'; return; }
+  box.innerHTML = '<div style="font-size:14px;font-weight:bold;padding:12px 0 4px;">提现零钱明细</div>' + records.map(r =>
+    '<div class="withdrawal-item"><div class="main"><div class="amount">¥' + r.amount + '</div><div class="time">申请：' + fmtTime(r.createdAt) + (r.reviewedAt ? '　审核：' + fmtTime(r.reviewedAt) : '') + '</div><div class="note">' + esc(r.note || '无备注') + (r.reviewNote ? ' · ' + esc(r.reviewNote) : '') + '</div></div><div>' + withdrawalStatusText(r.status) + '</div></div>'
+  ).join('');
+}
+async function openWalletModal() {
+  document.getElementById('walletModal').classList.remove('hidden');
+  document.getElementById('withdrawErr').textContent = '';
+  try {
+    const [s, w] = await Promise.all([api('/api/rider/stats'), api('/api/rider/withdrawals')]);
+    window.riderWalletStats = s.stats;
+    document.getElementById('walletAvailable').textContent = '¥' + s.stats.availableBalance;
+    document.getElementById('walletPending').textContent = '¥' + (s.stats.pendingWithdrawal || 0);
+    renderWithdrawalList(w.records || []);
+  } catch (e) { document.getElementById('withdrawErr').textContent = e.message; }
+}
+function closeWalletModal() { document.getElementById('walletModal').classList.add('hidden'); }
+async function submitWithdrawalRequest() {
+  const amount = parseFloat(document.getElementById('withdrawAmount').value);
+  const note = document.getElementById('withdrawNote').value.trim();
+  const err = document.getElementById('withdrawErr');
+  err.textContent = '';
+  if (!Number.isFinite(amount) || amount < 30) { err.textContent = '每次最低提现金额为 30 元'; return; }
+  try {
+    await api('/api/rider/withdrawals', { method: 'POST', body: JSON.stringify({ amount, note }) });
+    document.getElementById('withdrawAmount').value = '';
+    document.getElementById('withdrawNote').value = '';
+    await openWalletModal();
+    alert('提现申请已提交，请等待老板审核');
+  } catch (e) { err.textContent = e.message; }
+}
+
+// 审核权限由老板授予，每次进入审核及轮询重新检查，撤销立即收回入口。
+let permissionSeq = 0;
+let canReview = false, reviewBusy = false, reviewSeq = 0, reviewFingerprint = '', reviewPhotoUrls = [];
+function setReviewPermission(allowed,notice='审核权限已撤销') {
+  canReview = allowed === true;
+  const nav = document.getElementById('reviewNav');
+  if(nav)nav.classList.toggle('hidden', !canReview);
+  if(!canReview && currentTab === 'review') {
+    ++reviewSeq;reviewFingerprint='';reviewPhotoUrls.splice(0).forEach(x=>URL.revokeObjectURL(x));switchTab('hall');setWs(notice);
+  }
+}
+async function loadReviewPermission() {
+  const seq=++permissionSeq;
+  if(!TOKEN){setReviewPermission(false);return false;}
+  try{const result=await api('/api/rider/review-permission');if(seq===permissionSeq)setReviewPermission(result.canReview===true);return canReview;}
+  catch(e){if(seq===permissionSeq)setReviewPermission(false,'审核权限暂不可用，请刷新重试');return false;}
+}
+async function loadReviews() {
+  if(reviewBusy)return true;
+  if(!await loadReviewPermission())return false;
+  const seq=++reviewSeq;
+  try{
+    const result=await api('/api/rider/reviews');
+    if(seq!==reviewSeq || currentTab!=='review' || !canReview)return false;
+    const orders=(result.orders||[]).filter(o=>o.service==='parcel' && o.workflowStatus==='VALUATING' && o.status!=='cancelled');
+    const signature=JSON.stringify(orders.map(o=>[o.id,o.updatedAt]));
+    if(signature===reviewFingerprint && document.getElementById('reviewQueue'))return true;
+    reviewFingerprint=signature;reviewPhotoUrls.splice(0).forEach(x=>URL.revokeObjectURL(x));
+    document.getElementById('content').innerHTML='<section id="reviewQueue"><div class="card"><h2>快递审核</h2><p class="note">按骑手取件照片判断大小并填写客户费用。报价后客户直接付款，不能将审核通过当成付款成功。</p></div>'+ (orders.length?orders.map(o=>'<div class="card"><div class="head"><strong>'+esc(o.no)+'</strong><span>等待审核</span></div><div id="review-photo-'+esc(o.id)+'">取件照片加载中…</div><form data-review-order="'+esc(o.id)+'"><label style="display:block;margin:12px 0">包裹大小<select name="parcelSize" required style="width:100%;min-height:44px"><option value="">请选择</option><option value="small">小件</option><option value="medium">中件</option><option value="large">大件</option></select></label><label style="display:block;margin:12px 0">客户费用（元）<input name="amount" type="number" min="0.01" step="0.01" required style="width:100%;min-height:44px"></label><button class="btn btn-primary" type="submit">审核并提交价格</button><p class="photo-err" role="status"></p></form><form data-retake-order="'+esc(o.id)+'" style="margin-top:20px"><label style="display:block;margin-bottom:12px">补拍原因<input name="reason" maxlength="500" required style="width:100%;min-height:44px" placeholder="例如照片模糊、包裹未拍全"></label><button class="btn btn-outline" type="submit">退回骑手补拍</button><p class="photo-err" role="status"></p></form></div>').join(''):'<div class="empty">暂无待审核快递</div>')+'</section>';
+    document.querySelectorAll('[data-review-order]').forEach(form=>form.addEventListener('submit',event=>submitParcelReview(event,orders.find(o=>o.id===form.dataset.reviewOrder))));
+    document.querySelectorAll('[data-retake-order]').forEach(form=>form.addEventListener('submit',event=>requestParcelRetake(event,orders.find(o=>o.id===form.dataset.retakeOrder))));
+    for(const o of orders){
+      try{const response=await fetch(API+'/api/rider/reviews/'+encodeURIComponent(o.id)+'/photos/pickup',{cache:'no-store',headers:{Authorization:'Bearer '+TOKEN}});
+        if(!response.ok)throw Error('取件照片加载失败');const url=URL.createObjectURL(await response.blob());
+        if(seq!==reviewSeq || !canReview || currentTab!=='review'){URL.revokeObjectURL(url);continue;}
+        const host=document.getElementById('review-photo-'+o.id);if(host){reviewPhotoUrls.push(url);host.textContent='';const image=document.createElement('img');image.src=url;image.alt='快递取件照片';image.style.cssText='width:100%;max-height:260px;object-fit:contain';host.appendChild(image);}else URL.revokeObjectURL(url);
+      }catch(e){const host=document.getElementById('review-photo-'+o.id);if(host && seq===reviewSeq)host.textContent='照片加载失败，请刷新后审核';}
+    }
+    return true;
+  }catch(e){if(e.status===403)setReviewPermission(false);else if(currentTab==='review')document.getElementById('content').textContent=e.message;return false;}
+}
+async function requestParcelRetake(event,order) {
+  event.preventDefault();if(reviewBusy || !order || !canReview)return;
+  const form=event.currentTarget,reason=String(form.elements.namedItem('reason').value).trim(),err=form.querySelector('[role="status"]');
+  if(!reason||reason.length>500){err.textContent='请填写补拍原因（最多500字）';return;}
+  reviewBusy=true;form.querySelector('button').disabled=true;err.textContent='';
+  try{await api('/api/rider/reviews/'+encodeURIComponent(order.id)+'/actions',{method:'POST',body:JSON.stringify({action:'request_retake',reason,expectedUpdatedAt:order.updatedAt})});reviewFingerprint='';}
+  catch(e){err.textContent=e.message;if(e.status===403)setReviewPermission(false);}
+  finally{reviewBusy=false;if(form.isConnected)form.querySelector('button').disabled=false;await loadReviews();}
+}
+async function submitParcelReview(event,order) {
+  event.preventDefault();if(reviewBusy || !order || !canReview)return;
+  const form=event.currentTarget,amount=String(form.elements.namedItem('amount').value).trim(),parcelSize=form.elements.namedItem('parcelSize').value;
+  const err=form.querySelector('[role="status"]');
+  if(!['small','medium','large'].includes(parcelSize)||!/^\d+(?:\.\d{1,2})?$/.test(amount)||Number(amount)<=0||Number(amount)>100000){err.textContent='请选择大小并输入有效客户费用';return;}
+  reviewBusy=true;form.querySelector('button').disabled=true;
+  try{await api('/api/rider/reviews/'+encodeURIComponent(order.id)+'/actions',{method:'POST',body:JSON.stringify({action:'quote',parcelSize,amountCents:Math.round(Number(amount)*100),expectedUpdatedAt:order.updatedAt})});reviewFingerprint='';}
+  catch(e){err.textContent=e.status===409?'这笔订单已被处理或内容已变化，请刷新后查看':e.message;if(e.status===403)setReviewPermission(false);}
+  finally{reviewBusy=false;if(form.isConnected)form.querySelector('button').disabled=false;await loadReviews();}
+}
+
+// ---- 启动：自动登录 + 15秒轮询 ----
+(async function init() {
+  if (TOKEN && ME.id) {
+    document.getElementById('loginPage').classList.add('hidden');
+    document.getElementById('mainPage').classList.remove('hidden');
+    try { await api('/api/hall'); connectWs(); loadReviewPermission(); switchTab('hall'); }
+    catch (e) { logout(); }
+  }
+})();
+setInterval(() => { if (TOKEN && !document.hidden) { loadReviewPermission(); if(currentTab==='review')loadReviews(); else if (currentTab === 'hall') loadHall(); else if (currentTab === 'orders' && document.getElementById('photoModal').classList.contains('hidden')) loadMyOrders(); } }, 15000);
+setInterval(updateRiderCountdowns, 1000);
+
+// 手机浏览器在后台会暂停计时和实时连接；回到页面或恢复网络时立刻补刷。
+function refreshAfterResume() {
+  if (!TOKEN || document.hidden) return;
+  loadReviewPermission();
+  refreshCurrent(false);
+  connectWs();
+}
+document.addEventListener('visibilitychange', refreshAfterResume);
+window.addEventListener('pageshow', refreshAfterResume);
+window.addEventListener('online', refreshAfterResume);
+</script>
+<script src="/rider-web-duty.js?v=20261110-1"></script>
+</body>
+</html>

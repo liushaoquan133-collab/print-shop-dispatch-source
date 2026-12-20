@@ -1,0 +1,9 @@
+
+.login-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg, #1677ff 0%, #0e4bb8 100%); }
+.login-card { background: #fff; border-radius: 16px; padding: 36px 30px; width: 80%; max-width: 340px; }
+.logo { font-size: 24px; font-weight: bold; color: #1677ff; text-align: center; }
+.sub { text-align: center; color: #999; font-size: 12px; margin: 6px 0 24px; }
+.field { margin-bottom: 14px; }
+.input { border: 1px solid #d9d9d9; border-radius: 8px; padding: 10px 12px; font-size: 15px; }
+.err { color: #ff4d4f; font-size: 12px; min-height: 18px; margin-bottom: 6px; }
+.tip { text-align: center; color: #bbb; font-size: 11px; margin-top: 14px; }
